@@ -1,0 +1,30 @@
+sourceSets {
+    conversationChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/MemoryImportChecks.java', '**/ConversationImportChecks.java',
+                '**/ConversationPersistenceChecks.java', '**/MemoryArchitectureChecks.java', '**/MultilineEditorChecks.java'
+        resources.setSrcDirs(['src/test/resources'])
+        resources.include 'log4j2-regression.xml'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+def conversationChecks = [
+        verifyMemoryImport: 'com.whitecloud233.herobrine_companion.client.memory.MemoryImportChecks',
+        verifyConversationImport: 'com.whitecloud233.herobrine_companion.client.service.ConversationImportChecks',
+        verifyConversationPersistence: 'com.whitecloud233.herobrine_companion.client.service.ConversationPersistenceChecks',
+        verifyMemoryArchitecture: 'com.whitecloud233.herobrine_companion.architecture.MemoryArchitectureChecks',
+        verifyMemoryImportEditor: 'com.whitecloud233.herobrine_companion.config.MultilineEditorChecks'
+]
+conversationChecks.each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('conversationChecksClasses')
+        mainClass = entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        classpath = sourceSets.conversationChecks.runtimeClasspath
+        systemProperty 'log4j.configurationFile', 'log4j2-regression.xml'
+        args projectDir.absolutePath
+    }
+}
+tasks.named('check') { dependsOn conversationChecks.keySet() }

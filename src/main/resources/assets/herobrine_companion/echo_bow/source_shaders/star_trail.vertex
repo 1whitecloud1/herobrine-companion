@@ -1,0 +1,73 @@
+// __multiversion__
+#include "vertexVersionCentroidUV.h"
+#include "uniformWorldConstants.h"
+attribute highp vec4 POSITION;
+attribute vec2 TEXCOORD_0;
+#ifdef USE_SKINNING
+attribute float BONEID_0;
+#ifdef NETEASE_SKINNING
+#include "uniformAnimationConstants.h"
+#elif defined(LARGE_VERTEX_SHADER_UNIFORMS)
+uniform MAT4 BONES[8];
+#else
+uniform MAT4 BONE;
+#endif
+#endif
+uniform highp vec4 EXTRA_ACTOR_UNIFORM1;
+uniform highp vec4 EXTRA_ACTOR_UNIFORM2;
+uniform highp vec4 EXTRA_ACTOR_UNIFORM3;
+
+vec4 trailAnchor() {
+#ifdef USE_SKINNING
+    #ifdef NETEASE_SKINNING
+        return GetBoneMatForNetease(int(BONEID_0)) * vec4(0.0, 0.0, 0.0, 1.0);
+    #elif defined(LARGE_VERTEX_SHADER_UNIFORMS)
+        return BONES[int(BONEID_0)] * vec4(0.0, 0.0, 0.0, 1.0);
+    #else
+        return BONE * vec4(0.0, 0.0, 0.0, 1.0);
+    #endif
+#else
+    return vec4(0.0, 0.0, 0.0, 1.0);
+#endif
+}
+
+// A world-space offset in the entity's local frame; WORLD may be mirrored.
+vec3 worldToLocal(vec3 offset) {
+    return vec3(
+        dot(WORLD[0].xyz, offset) / max(dot(WORLD[0].xyz, WORLD[0].xyz), 0.000001),
+        dot(WORLD[1].xyz, offset) / max(dot(WORLD[1].xyz, WORLD[1].xyz), 0.000001),
+        dot(WORLD[2].xyz, offset) / max(dot(WORLD[2].xyz, WORLD[2].xyz), 0.000001));
+}
+
+varying highp vec4 trailPath;    // blocks along the flight, age here, across (-1..1), half width
+varying highp float trailPixel;  // about two screen pixels, in half widths
+
+void main() {
+    uv = TEXCOORD_0;
+    vec4 anchor = trailAnchor();
+    vec3 delta = EXTRA_ACTOR_UNIFORM2.xyz;
+    float len = max(length(delta), 0.00001);
+    vec3 forward = delta / len;
+    float halfWidth = EXTRA_ACTOR_UNIFORM2.w;
+    // Overlap the neighbours: opaque pixels drawn twice look the same, and a curved
+    // flight bends between segments.
+    float overlap = min(halfWidth * 0.9, len * 0.5) / len;
+    float s = mix(-overlap, 1.0 + overlap, uv.x);
+    // Actor batching can put the translation in BONE instead of WORLD.
+    vec3 centre = (WORLD * anchor).xyz + delta * s;
+    vec3 side = cross(forward, -centre);
+    if (length(side) < 0.0001) side = cross(forward, vec3(0.0, 1.0, 0.0));
+    if (length(side) < 0.0001) side = cross(forward, vec3(1.0, 0.0, 0.0));
+    side /= max(length(side), 0.00001);
+    float distance = length(centre);
+    // The archer's own shot starts beside the eye: narrow it there so it never
+    // covers the view.
+    float width = halfWidth * mix(0.15, 1.0, smoothstep(0.5, 3.0, distance));
+    float across = uv.y * 2.0 - 1.0;
+    vec3 offset = delta * s + side * across * width;
+    gl_Position = WORLDVIEWPROJ * (anchor + vec4(worldToLocal(offset), 0.0));
+    trailPath = vec4(EXTRA_ACTOR_UNIFORM3.y + s * len,
+                     EXTRA_ACTOR_UNIFORM1.x + (1.0 - s) * EXTRA_ACTOR_UNIFORM3.z,
+                     across, width);
+    trailPixel = 0.0026 * max(distance, 0.3) / max(width, 0.001);
+}

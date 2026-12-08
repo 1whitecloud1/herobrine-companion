@@ -587,3 +587,15 @@ apply from: 'gradle/compat-dependencies.gradle'
 apply from: 'gradle/verify-compat.gradle'
 
 apply from: 'gradle/verify-kubejs.gradle'
+
+apply from: 'gradle/verify-poem-layers.gradle'
+
+apply from: 'gradle/verify-outbound-packets.gradle'
+
+apply from: 'gradle/echo-bow.gradle'
+apply from: 'gradle/desktop-pet.gradle'
+apply from: 'gradle/fake-crash.gradle'
+apply from: 'gradle/companion.gradle'
+apply from: 'gradle/verify-conversations.gradle'
+
+apply from: 'gradle/construct-ui.gradle'

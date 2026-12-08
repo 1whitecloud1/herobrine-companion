@@ -2,7 +2,9 @@ package com.whitecloud233.herobrine_companion.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.function.Consumer;
 
@@ -19,10 +21,10 @@ import java.util.function.Consumer;
  */
 public abstract class HeroConfirmScreen extends Screen {
 
-    /** 面板底色（比 HeroTheme.BG_MAIN 更深，确认弹窗要压过世界）。 */
-    protected static final int PANEL_BACKGROUND = 0xFF202124;
-    /** 危险操作用红色外框，刻意不复用主题灰。 */
-    protected static final int PANEL_BORDER = 0xFFAA3333;
+    /** 面板底色（黑曜石深底，确认弹窗要压过世界）。 */
+    protected static final int PANEL_BACKGROUND = HeroTheme.BG_MAIN;
+    /** 危险操作用构成主义猩红外框。 */
+    protected static final int PANEL_BORDER = HeroTheme.WARN;
 
     private static final int BUTTON_WIDTH = 120;
     private static final int BUTTON_HEIGHT = 20;
@@ -92,12 +94,12 @@ public abstract class HeroConfirmScreen extends Screen {
         int buttonGroupWidth = BUTTON_WIDTH * 2 + GAP;
         int buttonX = p.left() + (p.width() - buttonGroupWidth) / 2;
 
-        this.addRenderableWidget(new HeroScreen.ThemedButton(
+        this.addRenderableWidget(HeroTheme.dangerButton(
                 buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
-                approveLabel(), ignored -> this.decide(true), null));
-        this.addRenderableWidget(new HeroScreen.ThemedButton(
+                approveLabel(), ignored -> this.decide(true)));
+        this.addRenderableWidget(HeroTheme.button(
                 buttonX + BUTTON_WIDTH + GAP, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT,
-                cancelLabel(), ignored -> this.decide(false), null));
+                cancelLabel(), ignored -> this.decide(false)));
     }
 
     @Override
@@ -110,9 +112,8 @@ public abstract class HeroConfirmScreen extends Screen {
         this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         Panel p = panel();
 
-        HeroTheme.plainPanel(guiGraphics, p.left(), p.top(), p.width(), p.height(), PANEL_BACKGROUND);
-        guiGraphics.renderOutline(p.left(), p.top(), p.width(), p.height(), PANEL_BORDER);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, p.top() + 11, 0xFFFF7777);
+        HeroTheme.alertPanel(guiGraphics, p.left(), p.top(), p.width(), p.height(), PANEL_BACKGROUND);
+        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, p.top() + 11, HeroTheme.WARN);
 
         int contentBottom = p.top() + p.height() - contentBottomMargin();
         guiGraphics.enableScissor(p.left() + 1, p.top() + 26, p.left() + p.width() - 1, contentBottom);
@@ -121,10 +122,44 @@ public abstract class HeroConfirmScreen extends Screen {
 
         Component hint = footerHint();
         if (hint != null) {
-            guiGraphics.drawCenteredString(this.font, hint, this.width / 2, p.top() + p.height() - 42, 0xFF999999);
+            guiGraphics.drawCenteredString(this.font, hint, this.width / 2, p.top() + p.height() - 42, HeroTheme.DISABLED);
         }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
+    /** 创建一个简单的纯文本二次确认弹窗（替代原版灰色 ConfirmScreen）。 */
+    public static Screen simple(Component title, Component body, Screen previousScreen, Consumer<Boolean> callback) {
+        return new HeroConfirmScreen(title, previousScreen, callback) {
+            @Override
+            protected int[] panelSize() {
+                return new int[]{400, 240, 168, 128};
+            }
+
+            @Override
+            protected Component approveLabel() {
+                return CommonComponents.GUI_YES;
+            }
+
+            @Override
+            protected Component cancelLabel() {
+                return CommonComponents.GUI_NO;
+            }
+
+            @Override
+            protected int contentBottomMargin() {
+                return 42;
+            }
+
+            @Override
+            protected void renderContent(GuiGraphics guiGraphics, int contentLeft, int contentTop, int contentWidth) {
+                int y = contentTop;
+                for (FormattedCharSequence line : this.font.split(body == null ? Component.empty() : body, contentWidth)) {
+                    guiGraphics.drawCenteredString(this.font, line, contentLeft + contentWidth / 2, y, HeroTheme.TEXT);
+                    y += this.font.lineHeight + 3;
+                }
+            }
+        };
     }
 
     @Override

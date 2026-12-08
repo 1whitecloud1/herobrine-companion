@@ -32,14 +32,14 @@ public class CrossSessionHubScreen extends HeroPanelScreen {
     private static final int BUTTON_GAP = 8;
     private static final int TOOL_BUTTON_GAP = 5;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int BG = 0xFF2B2B2B;
-    private static final int BORDER = 0xFF555555;
-    private static final int TITLE = 0xFFD16D9E;
-    private static final int TEXT = 0xFFA9B7C6;
-    private static final int INFO = 0xFF6A8759;
-    private static final int LIST_BG = 0xFF232323;
-    private static final int LIST_SELECTED_BG = 0xFF4E3A4F;
-    private static final int LIST_HOVER_BG = 0xFF383838;
+    private static final int BG = HeroTheme.BG_MAIN;
+    private static final int BORDER = HeroTheme.BORDER;
+    private static final int TITLE = HeroTheme.LABEL;
+    private static final int TEXT = HeroTheme.TEXT;
+    private static final int INFO = HeroTheme.INFO;
+    private static final int LIST_BG = HeroTheme.SUNKEN;
+    private static final int LIST_SELECTED_BG = HeroTheme.SELECTED;
+    private static final int LIST_HOVER_BG = HeroTheme.HOVER;
     private static final int PLAYER_REFRESH_INTERVAL = 20;
     private static final int MIN_AUTO_HB_TURN_LIMIT = 1;
     private static final int MAX_AUTO_HB_TURN_LIMIT = 16;
@@ -542,7 +542,7 @@ public class CrossSessionHubScreen extends HeroPanelScreen {
                     scrollbarY = y;
                 }
 
-                guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, 0x40000000);
+                guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, HeroTheme.SUNKEN);
                 guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, TITLE);
             }
         }
@@ -568,8 +568,12 @@ public class CrossSessionHubScreen extends HeroPanelScreen {
                 boolean selected = CrossSessionHubScreen.this.selectedPlayerName.equalsIgnoreCase(this.playerName);
                 int background = selected ? LIST_SELECTED_BG : (hovered ? LIST_HOVER_BG : LIST_BG);
                 guiGraphics.fill(left, top, left + width, top + height - 2, background);
-                guiGraphics.renderOutline(left, top, width, height - 2, selected ? TITLE : BORDER);
-                guiGraphics.drawString(CrossSessionHubScreen.this.font, this.playerName, left + 6, top + 7, selected ? 0xFFFFD866 : TEXT, false);
+                guiGraphics.renderOutline(left, top, width, height - 2, selected ? HeroTheme.BORDER_BRIGHT : BORDER);
+                if (selected) {
+                    guiGraphics.fill(left + 1, top + 1, left + 3, top + height - 3, HeroTheme.LABEL);
+                }
+                guiGraphics.drawString(CrossSessionHubScreen.this.font, this.playerName, left + 6, top + 7,
+                        selected ? HeroTheme.TEXT_BRIGHT : TEXT, false);
             }
 
             @Override

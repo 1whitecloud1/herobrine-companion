@@ -101,6 +101,9 @@ public class HeroEntity extends PathfinderMob implements Merchant {
     public static final EntityDataAccessor<Integer> OFFER_GESTURE_DURATION_TICKS = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer> OFFER_GESTURE_TOKEN = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
 
+    public static final EntityDataAccessor<Integer> DESKTOP_PHASE = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
+    public static final EntityDataAccessor<Integer> DESKTOP_START_TICK = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
+
     public static final int BATTLE_ACTION_IDLE = 0;
     public static final int BATTLE_ACTION_APPROACH = 1;
     public static final int BATTLE_ACTION_LIGHT_COMBO_1 = 2;
@@ -249,6 +252,7 @@ public class HeroEntity extends PathfinderMob implements Merchant {
 
     @Override
     public void tick() {
+        if (!level().isClientSide && com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.interceptTick(this)) return;
         super.tick();
         if (this.isRemoved()) return;
         this.challengePresentation.tickAfterimages();
@@ -350,6 +354,7 @@ public class HeroEntity extends PathfinderMob implements Merchant {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(this)) return InteractionResult.FAIL;
         // 【新增】：核心权限拦截逻辑
         UUID owner = this.getOwnerUUID();
         // 如果这个 Hero 已经绑定了主人，且正在右键的玩家不是主人
@@ -535,6 +540,8 @@ public class HeroEntity extends PathfinderMob implements Merchant {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(DESKTOP_PHASE, 0);
+        builder.define(DESKTOP_START_TICK, 0);
         builder.define(IS_FLOATING, false);
         builder.define(IS_GROUND_WALKING, false);
         builder.define(TRUST_LEVEL, 0);

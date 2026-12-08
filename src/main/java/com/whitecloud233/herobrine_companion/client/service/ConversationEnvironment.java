@@ -8,4 +8,5 @@ interface ConversationEnvironment {
     Path sessionFile(String sessionKey);
     Path exportDirectory();
     String defaultTitle();
+    void reportStorageEvent(ConversationStorageEvent event);
 }

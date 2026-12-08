@@ -18,6 +18,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * {@code HeroMemory} 情景层,让 agent 真正"记得住"对话内容。
  */
 public record AgentChatOutcomePacket(String message, String reply, int kind) implements CustomPacketPayload {
+    private static final int MAX_MESSAGE_LENGTH = 512;
+    private static final int MAX_REPLY_LENGTH = 1024;
 
     /** 来源:玩家主动聊天(ClientChatHandler 云端分支)。 */
     public static final int KIND_PLAYER_CHAT = 0;
@@ -29,9 +31,9 @@ public record AgentChatOutcomePacket(String message, String reply, int kind) imp
             new Type<>(ResourceLocation.fromNamespaceAndPath(HerobrineCompanion.MODID, "agent_chat_outcome"));
 
     public static final StreamCodec<ByteBuf, AgentChatOutcomePacket> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(512),
+            ByteBufCodecs.stringUtf8(MAX_MESSAGE_LENGTH),
             AgentChatOutcomePacket::message,
-            ByteBufCodecs.stringUtf8(1024),
+            ByteBufCodecs.stringUtf8(MAX_REPLY_LENGTH),
             AgentChatOutcomePacket::reply,
             ByteBufCodecs.VAR_INT,
             AgentChatOutcomePacket::kind,
@@ -39,8 +41,8 @@ public record AgentChatOutcomePacket(String message, String reply, int kind) imp
     );
 
     public AgentChatOutcomePacket {
-        message = message == null ? "" : message;
-        reply = reply == null ? "" : reply;
+        message = NetworkText.limit(message, MAX_MESSAGE_LENGTH);
+        reply = NetworkText.limit(reply, MAX_REPLY_LENGTH);
     }
 
     @Override

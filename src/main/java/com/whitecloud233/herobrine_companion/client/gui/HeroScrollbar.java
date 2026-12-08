@@ -138,8 +138,8 @@ public final class HeroScrollbar {
         if (!isActive()) {
             return;
         }
-        graphics.fill(x, trackTop, x + width, trackTop + trackHeight, 0x80333333);
-        int thumbColor = dragging ? 0xFFE0E0E0 : (hovered ? 0xFFC8C8C8 : 0xFF8A8A8A);
+        graphics.fill(x, trackTop, x + width, trackTop + trackHeight, HeroTheme.SUNKEN);
+        int thumbColor = dragging ? HeroTheme.TEXT_BRIGHT : (hovered ? HeroTheme.LABEL : HeroTheme.VALUE);
         graphics.fill(x, thumbY, x + width, thumbY + thumbHeight, thumbColor);
     }
 }

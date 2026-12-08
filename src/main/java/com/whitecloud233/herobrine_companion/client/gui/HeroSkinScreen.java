@@ -4,6 +4,7 @@ import com.whitecloud233.herobrine_companion.client.gui.HeroTheme;
 import com.whitecloud233.herobrine_companion.init.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.whitecloud233.herobrine_companion.config.ThemedEditBox;
 import com.whitecloud233.herobrine_companion.entity.HeroEntity;
 import com.whitecloud233.herobrine_companion.network.PacketHandler;
 import com.whitecloud233.herobrine_companion.network.ToggleSkinPacket;
@@ -18,6 +19,8 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -130,7 +133,7 @@ public class HeroSkinScreen extends HeroPanelScreen {
             boolean isSelected = (this.selectedSkinId == option.variantId);
 
             if (option.variantId == HeroEntity.SKIN_CUSTOM && isSelected) {
-                this.customSkinInput = new EditBox(this.font, itemCenterX - 50, btnY - 45, 100, 20, Component.translatable("gui.herobrine_companion.skin.custom_input"));
+                this.customSkinInput = new ThemedEditBox(this.font, itemCenterX - 50, btnY - 45, 100, 20, Component.translatable("gui.herobrine_companion.skin.custom_input"));
                 this.customSkinInput.setMaxLength(256);
                 this.customSkinInput.setValue(this.customSkinName);
                 this.customSkinInput.setResponder(name -> {
@@ -160,7 +163,7 @@ public class HeroSkinScreen extends HeroPanelScreen {
                         Component.translatable("gui.herobrine_companion.confirm"),
                         button -> {
                             // 自定义皮肤确认：把本地文件字节上传到服务端，让其他玩家可见
-                            PacketHandler.sendToServer(new ToggleSkinPacket(this.entityId, HeroEntity.SKIN_CUSTOM, this.customSkinName, readCustomSkinBytes()));
+                            sendCustomSkin();
                         },
                         null
                 );
@@ -262,21 +265,39 @@ public class HeroSkinScreen extends HeroPanelScreen {
             }
         }, "SkinFileChooserThread").start();
     }
-    private byte[] readCustomSkinBytes() {
+    private void sendCustomSkin() {
+        try {
+            PacketHandler.sendToServer(new ToggleSkinPacket(this.entityId, HeroEntity.SKIN_CUSTOM,
+                    this.customSkinName, readCustomSkinBytes()));
+        } catch (IOException | IllegalArgumentException error) {
+            if (this.minecraft != null && this.minecraft.player != null) {
+                this.minecraft.player.displayClientMessage(Component.translatable("message.herobrine_companion.skin.read_failed",
+                        java.util.Objects.toString(error.getMessage(), error.getClass().getSimpleName())), false);
+            }
+        }
+    }
+
+    private byte[] readCustomSkinBytes() throws IOException {
         if (this.customSkinName == null || this.customSkinName.isBlank()) {
             return new byte[0];
         }
 
-        try {
-            return Files.readAllBytes(Path.of(this.customSkinName));
-        } catch (Exception e) {
-            if (this.minecraft != null && this.minecraft.player != null) {
-                this.minecraft.player.displayClientMessage(Component.translatable("message.herobrine_companion.skin.read_failed",
-                        java.util.Objects.toString(e.getMessage(), e.getClass().getSimpleName())), false);
+        int maxBytes = ToggleSkinPacket.maxCustomSkinBytes(this.customSkinName);
+        try (InputStream input = Files.newInputStream(Path.of(this.customSkinName))) {
+            // Bound the read itself, including files changed after opening the selector.
+            byte[] data = input.readNBytes(maxBytes + 1);
+            if (data.length > maxBytes) {
+                throw new IOException(Component.translatable("message.herobrine_companion.skin.too_large", maxBytes).getString());
             }
-            return new byte[0];
+            return data;
         }
     }
+
+    @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        HeroTheme.dimOverlay(guiGraphics, this.width, this.height);
+    }
+
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // 1.21.1: renderBackground 需要这几个额外参数来正确渲染暗色遮罩
@@ -301,7 +322,9 @@ public class HeroSkinScreen extends HeroPanelScreen {
             int relativeIndex = i - startIndex;
             int itemCenterX = startX + slotWidth * relativeIndex + slotWidth / 2;
 
-            guiGraphics.drawCenteredString(this.font, Component.translatable(option.nameKey), itemCenterX, startY + 30, 0xFFFFFF);
+            guiGraphics.drawCenteredString(this.font, Component.translatable(option.nameKey), itemCenterX, startY + 30,
+                    this.selectedSkinId == option.variantId ? HeroTheme.LABEL : HeroTheme.TEXT_BRIGHT);
+            HeroTheme.divider(guiGraphics, itemCenterX - 36, itemCenterX + 36, startY + 41);
 
             // 名字画在 startY+30，脚底基准下移并缩小缩放，避免模型头顶压住名字
             if (option.dummyEntity != null) {

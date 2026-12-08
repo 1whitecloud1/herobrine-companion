@@ -14,6 +14,8 @@
     "epicfight.WomAntitheusLapseMixin"
   ],
   "client": [
+    "epicfight.EchoBowInputMixin",
+    "epicfight.EchoBowRenderMixin",
     "epicfight.PoemAttackControlMixin",
     "accessories.AccessoriesHeroUnusedSlotsScreenMixin",
     "epicfight.RenderAnimationItemMixin"

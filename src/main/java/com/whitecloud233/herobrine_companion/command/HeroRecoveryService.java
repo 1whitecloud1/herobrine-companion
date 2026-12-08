@@ -35,6 +35,10 @@ public final class HeroRecoveryService {
 
     public static Result recover(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        if (com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(player.server, player.getUUID())) {
+            com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.recoverOwner(player.server, player.getUUID());
+            if (com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(player.server, player.getUUID())) return new Result("failed", null);
+        }
         HeroWorldData data = HeroWorldData.get(level);
         UUID owner = player.getUUID();
         HeroEntity existing = HeroSummonItem.findHeroInAnyDimension(level.getServer(), owner);

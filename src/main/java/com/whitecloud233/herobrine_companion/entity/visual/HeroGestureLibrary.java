@@ -357,7 +357,6 @@ public final class HeroGestureLibrary {
     private static final java.util.Map<String, String> GUIDANCE_GESTURES = java.util.Map.of(
             "cooldown", "reluctant",
             "request_expired", "reluctant",
-            "food_required", "suspicious",
             "item_changed", "suspicious",
             "empty_first", "suspicious",
             "empty_repeat", "suspicious");

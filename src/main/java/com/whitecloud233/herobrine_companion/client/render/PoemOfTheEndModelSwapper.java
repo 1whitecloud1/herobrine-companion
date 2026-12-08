@@ -1,11 +1,14 @@
 package com.whitecloud233.herobrine_companion.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 import com.whitecloud233.herobrine_companion.HerobrineCompanion;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import org.slf4j.Logger;
 
 /**
@@ -18,8 +21,9 @@ import org.slf4j.Logger;
  * 它不认识这个物品 → <b>什么都不画</b>（物品隐形）。</p>
  *
  * <p>所以这里直接做烘焙结果替换：把 {@code poem_of_the_end#inventory} 指向
- * 已烘焙的 {@code poem_of_the_end_base#inventory}（纯 2D 模型，自带 display）。
- * 之后 vanilla 走的就是普通物品渲染路径，无需任何自定义渲染器或手写变换。</p>
+ * 已烘焙的 {@code item/poem_of_the_end_base#standalone}（按当前贴图透明轮廓生成）。
+ * 为这个模型补偿生成薄片的深度，使普通物品路径和 3D 路径的物品栏图标
+ * 都保留原模型的 display、厚度和深度原点。</p>
  */
 public final class PoemOfTheEndModelSwapper {
 
@@ -64,16 +68,38 @@ public final class PoemOfTheEndModelSwapper {
     }
 
     public static void onModifyBakingResult(final ModelEvent.ModifyBakingResult event) {
-        if (PoemOfTheEndGeoCompat.backend() != PoemRenderBackend.FLAT) {
-            // GeckoLib 或原生 3D 网格都需要 builtin/entity，不能被 2D 烘焙模型覆盖。
-            return;
-        }
         BakedModel baked2d = event.getModels().get(FALLBACK_2D);
         if (baked2d == null) {
             LOGGER.error("[poem] 2D 回退模型 {} 未烘焙成功，终末之诗可能不可见", FALLBACK_2D);
             return;
         }
-        event.getModels().put(TARGET, baked2d);
+        BakedModel flatModel = new FlatModel(baked2d);
+        event.getModels().put(FALLBACK_2D, flatModel);
+        if (PoemOfTheEndGeoCompat.backend() != PoemRenderBackend.FLAT) {
+            // GeckoLib 或原生 3D 网格都需要 builtin/entity，不能被 2D 烘焙模型覆盖。
+            return;
+        }
+        event.getModels().put(TARGET, flatModel);
         LOGGER.info("[poem] 已将 {} 替换为 2D 模型 {}", TARGET, FALLBACK_2D);
+    }
+
+    /** Keeps the generated sprite aligned with the original flat model in every render path. */
+    private static final class FlatModel extends BakedModelWrapper<BakedModel> {
+        private static final float FLAT_DEPTH_SCALE = 0.125F;
+
+        private FlatModel(BakedModel originalModel) {
+            super(originalModel);
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext context, PoseStack poseStack, boolean leftHand) {
+            originalModel.applyTransform(context, poseStack, leftHand);
+            // Vanilla generates z=7.5..8.5; the original geometry was z=0..0.125.
+            // Both callers translate(-0.5) AFTER this hook, so move the centered
+            // sprite to the original depth midpoint before compressing its thickness.
+            poseStack.translate(0.0F, 0.0F, (FLAT_DEPTH_SCALE / 2.0F - 8.0F) / 16.0F);
+            poseStack.scale(1.0F, 1.0F, FLAT_DEPTH_SCALE);
+            return this;
+        }
     }
 }

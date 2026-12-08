@@ -1,6 +1,7 @@
 package com.whitecloud233.herobrine_companion.client.gui.crosschat;
 
 import com.whitecloud233.herobrine_companion.client.event.ClientHooks;
+import com.whitecloud233.herobrine_companion.client.gui.HeroTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
@@ -28,9 +29,14 @@ public class CrossChatScreen extends ChatScreen {
         );
         Component hint = Component.translatable("gui.herobrine_companion.cross_chat.screen_hint", directTarget);
         Component autoHint = Component.translatable("gui.herobrine_companion.cross_chat.screen_auto_hint", autoStatus);
-        guiGraphics.drawCenteredString(this.font, title, this.width / 2, 6, 0xFFFFFF);
-        guiGraphics.drawCenteredString(this.font, hint, this.width / 2, 18, 0xA9B7C6);
-        guiGraphics.drawCenteredString(this.font, autoHint, this.width / 2, 30, 0xA9B7C6);
+
+        int bannerW = Math.min(this.width - 16,
+                Math.max(240, Math.max(this.font.width(title), Math.max(this.font.width(hint), this.font.width(autoHint))) + 24));
+        int bannerX = (this.width - bannerW) / 2;
+        HeroTheme.plainPanel(guiGraphics, bannerX, 3, bannerW, 39, HeroTheme.BG_MAIN_TRANSLUCENT);
+        guiGraphics.drawCenteredString(this.font, title, this.width / 2, 7, HeroTheme.TEXT_BRIGHT);
+        guiGraphics.drawCenteredString(this.font, hint, this.width / 2, 18, HeroTheme.LABEL);
+        guiGraphics.drawCenteredString(this.font, autoHint, this.width / 2, 29, HeroTheme.VALUE);
     }
 }
 

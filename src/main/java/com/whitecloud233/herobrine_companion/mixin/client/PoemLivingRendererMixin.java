@@ -1,5 +1,7 @@
 package com.whitecloud233.herobrine_companion.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.whitecloud233.herobrine_companion.client.render.StandalonePoemRenderer;
 import net.minecraft.client.model.EntityModel;
@@ -12,7 +14,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntityRenderer.class)
@@ -33,10 +34,13 @@ public abstract class PoemLivingRendererMixin {
         // A typed modifier avoids the synthetic Args class that broke startup on Forge.
         return StandalonePoemRenderer.attackYaw(entity, bodyYaw, partial);
     }
-    @Redirect(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+    // Preserve other mods' feature-visibility redirects and wrappers at this call.
+    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/Entity;FFFFFF)V"))
     private void poem$layer(RenderLayer<?, ?> layer, PoseStack stack, MultiBufferSource buffers, int light,
-                            net.minecraft.world.entity.Entity entity, float walk, float amount, float partial, float age, float yaw, float pitch) {
-        StandalonePoemRenderer.renderLayer(layer, stack, buffers, light, (LivingEntity) entity, walk, amount, partial, age, yaw, pitch);
+                            net.minecraft.world.entity.Entity entity, float walk, float amount, float partial, float age, float yaw, float pitch,
+                            Operation<Void> original) {
+        StandalonePoemRenderer.renderLayer(layer, stack, (LivingEntity) entity,
+                () -> original.call(layer, stack, buffers, light, entity, walk, amount, partial, age, yaw, pitch));
     }
 }

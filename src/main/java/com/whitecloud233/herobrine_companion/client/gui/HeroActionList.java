@@ -67,8 +67,8 @@ public class HeroActionList extends ObjectSelectionList<HeroActionList.ActionEnt
             int scrollbarY = (int)this.getScrollAmount() * (height - scrollbarHeight) / maxScroll + y;
             if (scrollbarY < y) scrollbarY = y;
 
-            guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, 0x40000000);
-            guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, 0xFFD700);
+            guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, HeroTheme.SUNKEN);
+            guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, HeroTheme.LABEL);
         }
     }
 
@@ -89,7 +89,7 @@ public class HeroActionList extends ObjectSelectionList<HeroActionList.ActionEnt
             
             // --- 修改开始: 使用自定义的 ThemedButton 替换原版 Button.builder ---
             // 注意: 这里直接引用 HeroScreen.ThemedButton
-            this.button = new HeroScreen.ThemedButton(
+            this.button = HeroTheme.button(
                 0, // x (稍后由 render 方法设置)
                 0, // y (稍后由 render 方法设置)
                 HeroActionList.this.getRowWidth(), // width

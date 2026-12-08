@@ -1,0 +1,44 @@
+def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def lwjglNatives = osName.contains('win') ? 'natives-windows'
+        : osName.contains('mac') ? 'natives-macos'
+        : 'natives-linux'
+
+sourceSets {
+    fakeCrashChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/client/gui/fakecrash/**/*Checks.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+sourceSets.fakeCrashChecks.runtimeClasspath =
+        sourceSets.fakeCrashChecks.output +
+        sourceSets.fakeCrashChecks.compileClasspath +
+        configurations.fakeCrashChecksRuntimeClasspath
+
+sourceSets.regression.java.exclude '**/client/gui/fakecrash/**/*Checks.java'
+
+dependencies {
+    fakeCrashChecksRuntimeOnly "org.lwjgl:lwjgl:3.3.3:${lwjglNatives}"
+    fakeCrashChecksRuntimeOnly "org.lwjgl:lwjgl-glfw:3.3.3:${lwjglNatives}"
+    fakeCrashChecksRuntimeOnly "org.lwjgl:lwjgl-jemalloc:3.3.3:${lwjglNatives}"
+    fakeCrashChecksRuntimeOnly "org.lwjgl:lwjgl-opengl:3.3.3:${lwjglNatives}"
+}
+
+[
+        verifyFakeCrashShatter: 'com.whitecloud233.herobrine_companion.client.gui.fakecrash.FakeCrashShatterChecks',
+        verifyFakeCrashShaders: 'com.whitecloud233.herobrine_companion.client.gui.fakecrash.FakeCrashShaderChecks'
+].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('fakeCrashChecksClasses')
+        mainClass = entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        classpath = sourceSets.fakeCrashChecks.runtimeClasspath
+        args projectDir.absolutePath
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'verifyFakeCrashShatter', 'verifyFakeCrashShaders'
+}

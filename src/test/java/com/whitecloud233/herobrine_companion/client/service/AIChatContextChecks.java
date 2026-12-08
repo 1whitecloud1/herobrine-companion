@@ -60,6 +60,28 @@ public final class AIChatContextChecks {
         check(normalized.authorityPlayerId().equals(scope), "Missing authority defaults to scope");
         check(context.conversationPolicy().includeHistory() && context.conversationPolicy().persist()
                 && context.conversationPolicy().refreshTitle(), "Persistent chat keeps existing history policy");
+        var desktopTurn = new AIConversationTurn(null, UUID.randomUUID(), ChatSurface.DESKTOP, new ChatTurnCoordinator.Ticket());
+        var desktopContext = new AIRequestContext("desktop", scope, authority, "zh_cn", partial,
+                AIRequestContext.ConversationPolicy.PERSISTENT, false, desktopTurn);
+        var desktop = AIChatAttempt.initial(desktopContext, route, "desktop", true, AIChatAttempt.ToolPolicy.WORLD);
+        check(desktop.tools() == AIChatAttempt.ToolPolicy.NONE, "Desktop cannot request world tools even with WORLD policy");
+        check(desktop.retry("retry").fallback(false).tools() == AIChatAttempt.ToolPolicy.NONE, "Desktop retries and fallback preserve no-tool permissions");
+        check(desktop.synthesize("result", AIChatAttempt.ToolPolicy.WORLD).tools() == AIChatAttempt.ToolPolicy.NONE,
+                "Desktop synthesis cannot elevate tools");
+        var awarenessPolicy = new com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopAwarenessPolicy();
+        var presenceSnapshot = com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopAwarenessSnapshot.empty(0,
+                com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopAwarenessSnapshot.Status.DISABLED)
+                .withPresence(new com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopPresenceContext(
+                        com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopPresenceContext.Phase.AWAY, null, true), System.nanoTime());
+        var lease = new com.whitecloud233.herobrine_companion.client.desktop.awareness.DesktopAwarenessLease(
+                awarenessPolicy, presenceSnapshot, "where", 1, () -> 1, System::nanoTime);
+        for (ChatSurface surface : java.util.List.of(ChatSurface.GAME, ChatSurface.DESKTOP, ChatSurface.COMPANION_NOTICE, ChatSurface.NARRATION, ChatSurface.EXTERNAL_PREVIEW)) {
+            var turn = new AIConversationTurn(null, UUID.randomUUID(), surface, new ChatTurnCoordinator.Ticket(), null, lease);
+            var ctx = new AIRequestContext("where", scope, authority, "en_us", null, AIRequestContext.ConversationPolicy.EPHEMERAL, false, turn);
+            var readOnly = AIChatAttempt.initial(ctx, route, "where", true, AIChatAttempt.ToolPolicy.WORLD);
+            check(readOnly.tools() == AIChatAttempt.ToolPolicy.NONE && readOnly.retry("retry").fallback(false).context().desktop() == lease,
+                    "All chat surfaces obey the same frozen away presence and no-tool rules: " + surface);
+        }
         System.out.println("AIChatContextChecks: " + checks + " checks passed");
     }
 

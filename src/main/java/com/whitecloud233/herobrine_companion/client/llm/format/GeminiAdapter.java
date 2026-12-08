@@ -43,11 +43,7 @@ public final class GeminiAdapter implements LlmFormatAdapter {
             }
             JsonObject content = new JsonObject();
             content.addProperty("role", "assistant".equals(msg.role()) ? "model" : msg.role());
-            JsonArray parts = new JsonArray();
-            JsonObject part = new JsonObject();
-            part.addProperty("text", msg.content());
-            parts.add(part);
-            content.add("parts", parts);
+            content.add("parts", ImageMessageParts.gemini(msg));
             contents.add(content);
         }
         body.add("contents", contents);

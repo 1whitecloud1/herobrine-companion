@@ -36,6 +36,7 @@ public record StartChallengePacket(int entityId, int challengeMode) implements C
                 Entity entity = level.getEntity(payload.entityId());
 
                 if (entity instanceof HeroEntity hero) {
+                    if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                     // [核心修复] 在静态方法中没有 this，必须改回通过 payload 获取 challengeMode()
                     HeroChallengeManager.startChallenge(hero, player, payload.challengeMode());
                 }

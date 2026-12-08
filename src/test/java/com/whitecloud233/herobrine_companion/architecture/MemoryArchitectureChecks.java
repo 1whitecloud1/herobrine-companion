@@ -26,6 +26,9 @@ public final class MemoryArchitectureChecks {
         try (var paths = Files.walk(client.resolve("memory"))) { paths.filter(p -> p.toString().endsWith(".java")).forEach(files::add); }
         files.add(client.resolve("gui/MemoryImportScreen.java"));
         files.add(client.resolve("service/ConversationStore.java"));
+        files.add(client.resolve("service/ConversationData.java"));
+        files.add(client.resolve("service/ConversationPersistence.java"));
+        files.add(client.resolve("service/ConversationJsonCodec.java"));
         files.add(client.resolve("service/AIPromptAssembler.java"));
         var diagnostics = new DiagnosticCollector<JavaFileObject>();
         List<String> failures = new ArrayList<>();
@@ -33,14 +36,14 @@ public final class MemoryArchitectureChecks {
         Set<String> calls = new HashSet<>();
         try (var manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
             JavacTask parser = (JavacTask) compiler.getTask(null, manager, diagnostics,
-                    List.of("-proc:none", "--release", "17"), null, manager.getJavaFileObjectsFromPaths(files));
+                    List.of("-proc:none", "--release", "21"), null, manager.getJavaFileObjectsFromPaths(files));
             for (CompilationUnitTree unit : parser.parse()) {
                 String filename = Path.of(unit.getSourceFile().toUri()).getFileName().toString();
                 boolean pure = unit.getPackageName().toString().endsWith("client.memory");
                 new TreeScanner<Void, Void>() {
                     @Override public Void visitMemberSelect(MemberSelectTree tree, Void unused) {
                         String name = tree.toString();
-                        if (pure && (name.startsWith("net.minecraft.") || name.startsWith("net.minecraftforge.")
+                        if (pure && (name.startsWith("net.minecraft.") || name.startsWith("net.minecraftforge.") || name.startsWith("net.neoforged.")
                                 || name.startsWith("java.net.") || name.contains(".client.service.AIService")
                                 || name.contains(".network.PacketHandler") || name.contains(".client.jvm."))) {
                             failures.add(filename + " violates import boundary: " + name);
@@ -63,7 +66,9 @@ public final class MemoryArchitectureChecks {
             }
         }
         for (var diagnostic : diagnostics.getDiagnostics()) if (diagnostic.getKind() == Diagnostic.Kind.ERROR) failures.add(diagnostic.toString());
-        if (!calls.contains("ConversationStore.java:ConversationFileWriter.write")) failures.add("Import persistence bypasses atomic writer");
+        if (!calls.contains("ConversationStore.java:this.saveTransactionLocked")) failures.add("Conversation writes do not report transactional failures");
+        if (!calls.contains("ConversationStore.java:this.persistence.save")) failures.add("Conversation business logic bypasses persistence");
+        if (!calls.contains("ConversationPersistence.java:ConversationFileWriter.writeWithBackup")) failures.add("Conversation persistence bypasses durable backup writer");
         if (calls.stream().noneMatch(call -> call.startsWith("AIPromptAssembler.java:") && call.endsWith("ImportedMemoryContext.render"))) failures.add("Imported reference not connected to prompt assembly");
         if (!calls.contains("MemoryImportScreen.java:store.importMemory")) failures.add("Import screen is not connected to storage");
         if (!failures.isEmpty()) throw new AssertionError(String.join("\n", failures));

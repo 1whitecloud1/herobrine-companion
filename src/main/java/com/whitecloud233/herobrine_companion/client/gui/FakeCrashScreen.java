@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.BufferUploader; // 【新增】1.21.1 核心渲
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.whitecloud233.herobrine_companion.client.gui.fakecrash.FakeCrashGlslRenderer;
+import com.whitecloud233.herobrine_companion.client.gui.fakecrash.FakeCrashShatterMesh;
 import com.whitecloud233.herobrine_companion.fight.event.ClientCollapseHandler;
 import com.whitecloud233.herobrine_companion.fight.network.CPacketCollapseFinished;
 import com.whitecloud233.herobrine_companion.network.PacketHandler;
@@ -34,6 +36,9 @@ public class FakeCrashScreen extends Screen {
     private int typeIndex2 = 0;
     private int typeIndex3 = 0;
     private float finalFadeOut = 0.0f;
+
+    private FakeCrashShatterMesh shatterMesh;
+    private FakeCrashGlslRenderer glslRenderer;
 
     private final List<CrackSegment> cracks = new ArrayList<>();
     private final List<GlassShard> shards = new ArrayList<>();
@@ -102,8 +107,16 @@ public class FakeCrashScreen extends Screen {
         meta2 = Component.translatable("gui.herobrine_companion.fake_crash.meta2").getString();
         meta3 = Component.translatable("gui.herobrine_companion.fake_crash.meta3", Minecraft.getInstance().getUser().getName()).getString();
 
+        if (shatterMesh == null) {
+            shatterMesh = FakeCrashShatterMesh.create(new Random().nextLong());
+        }
+        if (glslRenderer == null) {
+            glslRenderer = new FakeCrashGlslRenderer();
+        }
         cracks.clear();
-        shards.clear();
+        if (ticksOpen < 490) {
+            shards.clear();
+        }
     }
 
     private void generateProceduralCracks(int w, int h) {
@@ -208,6 +221,9 @@ public class FakeCrashScreen extends Screen {
             mc.player.playSound(SoundEvents.GLASS_BREAK, 1.5F, 0.8F);
             mc.player.playSound(SoundEvents.BEACON_ACTIVATE, 1.0F, 1.0F);
         }
+        if (ticksOpen == 465 && mc.player != null) {
+            mc.player.playSound(SoundEvents.GLASS_BREAK, 1.1F, 1.25F);
+        }
 
         if (ticksOpen == 490 && mc.player != null) {
             mc.player.playSound(SoundEvents.GLASS_BREAK, 2.0F, 0.8F);
@@ -236,37 +252,57 @@ public class FakeCrashScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        float timeTicks = ticksOpen + partialTick;
+        float smoothFade = timeTicks >= 510.0F ? Math.min(1.0F, (timeTicks - 510.0F) * 0.035F) : 0.0F;
+
+        if (glslRenderer != null && shatterMesh != null && glslRenderer.render(
+                graphics, this.width, this.height, timeTicks, smoothFade,
+                shatterMesh, () -> renderTerminalContent(graphics, 0xFF000000))) {
+            return;
+        }
+
+        renderSoftwareFallback(graphics, smoothFade);
+    }
+
+    private void renderTerminalContent(GuiGraphics graphics, int alphaMask) {
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+        boolean cursorOn = (ticksOpen / 10) % 2 == 0;
+
+        if (ticksOpen < 200) {
+            String line = cursorOn ? crashText + "_" : crashText;
+            graphics.drawString(this.font, line, centerX - this.font.width(crashText) / 2, centerY, alphaMask | 0xFFFFFF, false);
+        } else if (ticksOpen < 560) {
+            if (typeIndex1 > 0) {
+                String t1 = meta1.substring(0, Math.min(typeIndex1, meta1.length()));
+                graphics.drawString(this.font, t1, centerX - this.font.width(meta1) / 2, centerY - 20, alphaMask | 0xFF3333, false);
+            }
+            if (typeIndex2 > 0) {
+                String t2 = meta2.substring(0, Math.min(typeIndex2, meta2.length()));
+                graphics.drawString(this.font, t2, centerX - this.font.width(meta2) / 2, centerY, alphaMask | 0xFF3333, false);
+            }
+            if (typeIndex3 > 0) {
+                String raw3 = meta3.substring(0, Math.min(typeIndex3, meta3.length()));
+                String t3 = cursorOn ? raw3 + "_" : raw3;
+                graphics.drawString(this.font, t3, centerX - this.font.width(meta3) / 2, centerY + 20, alphaMask | 0xAA0000, false);
+            }
+        }
+    }
+
+    private void renderSoftwareFallback(GuiGraphics graphics, float fade) {
         if (cracks.isEmpty() && this.width > 0) generateProceduralCracks(this.width, this.height);
 
-        int bgAlphaVal = (int)((1.0f - finalFadeOut) * 255);
-        int textColorAlpha = (int)((1.0f - finalFadeOut) * 255) << 24;
+        int bgAlphaVal = (int) ((1.0f - fade) * 255);
+        int textColorAlpha = (int) ((1.0f - fade) * 255) << 24;
 
         int bgColor = (bgAlphaVal << 24) | 0x000000;
         graphics.fill(0, 0, this.width, this.height, bgColor);
 
-        int centerX = this.width / 2;
-        int centerY = this.height / 2;
-
-        if (ticksOpen < 200) {
-            graphics.drawString(this.font, crashText, centerX - this.font.width(crashText) / 2, centerY, textColorAlpha | 0xFFFFFF, false);
-        } else if (ticksOpen < 560) {
-            if (typeIndex1 > 0) {
-                String t1 = meta1.substring(0, Math.min(typeIndex1, meta1.length()));
-                graphics.drawString(this.font, t1, centerX - this.font.width(meta1) / 2, centerY - 20, textColorAlpha | 0xFF3333, false);
-            }
-            if (typeIndex2 > 0) {
-                String t2 = meta2.substring(0, Math.min(typeIndex2, meta2.length()));
-                graphics.drawString(this.font, t2, centerX - this.font.width(meta2) / 2, centerY, textColorAlpha | 0xFF3333, false);
-            }
-            if (typeIndex3 > 0) {
-                String t3 = meta3.substring(0, Math.min(typeIndex3, meta3.length()));
-                graphics.drawString(this.font, t3, centerX - this.font.width(meta3) / 2, centerY + 20, textColorAlpha | 0xAA0000, false);
-            }
-        }
+        renderTerminalContent(graphics, textColorAlpha);
 
         if (ticksOpen >= 490 && ticksOpen < 510) {
             float flashFade = 1.0f - ((ticksOpen - 490) / 20.0f);
-            int flashColor = ((int)(0.8f * (1.0f - finalFadeOut) * flashFade * 255) << 24) | 0xFFFFFF;
+            int flashColor = ((int) (0.8f * (1.0f - fade) * flashFade * 255) << 24) | 0xFFFFFF;
             graphics.fill(0, 0, this.width, this.height, flashColor);
         }
 
@@ -274,19 +310,19 @@ public class FakeCrashScreen extends Screen {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
 
-        float currentFadeAlpha = (1.0f - finalFadeOut);
+        float currentFadeAlpha = (1.0f - fade);
 
         for (CrackSegment crack : cracks) {
             if (ticksOpen >= crack.revealTick) {
                 float age = Math.min(30, ticksOpen - crack.revealTick) / 30.0f;
                 float lineAlpha = (0.5f - age * 0.2f) * currentFadeAlpha;
 
-                int alphaBase = (int)(lineAlpha * 255);
-                int shadowAlpha = (int)(alphaBase * 0.4f) << 24;
+                int alphaBase = (int) (lineAlpha * 255);
+                int shadowAlpha = (int) (alphaBase * 0.4f) << 24;
                 drawThickLine(graphics, crack.x1 + 1.5f, crack.y1 + 1.5f, crack.x2 + 1.5f, crack.y2 + 1.5f,
                         crack.thickness * 1.5f, shadowAlpha | 0x112222);
 
-                int midAlpha = (int)(alphaBase * 0.7f) << 24;
+                int midAlpha = (int) (alphaBase * 0.7f) << 24;
                 drawThickLine(graphics, crack.x1, crack.y1, crack.x2, crack.y2,
                         crack.thickness * 1.0f, midAlpha | 0x99AABB);
 
@@ -297,6 +333,9 @@ public class FakeCrashScreen extends Screen {
         }
 
         if (ticksOpen >= 490) {
+            if (shards.isEmpty() && this.width > 0) {
+                generateExplosionShards();
+            }
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             for (GlassShard shard : shards) {
                 graphics.pose().pushPose();
@@ -364,6 +403,15 @@ public class FakeCrashScreen extends Screen {
         graphics.fill(fillMinX, fillMinY, fillMaxX, fillMaxY, color);
 
         graphics.pose().popPose();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (glslRenderer != null) {
+            glslRenderer.close();
+            glslRenderer = null;
+        }
     }
 
     @Override

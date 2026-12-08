@@ -1,0 +1,28 @@
+sourceSets {
+    companionChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/client/companion/**/*Checks.java', '**/LlmAdapterChecks.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+sourceSets.regression.java.exclude '**/client/companion/**/*Checks.java'
+[
+        verifyCompanionTime: 'com.whitecloud233.herobrine_companion.client.companion.CompanionTimeChecks',
+        verifyCompanionArchitecture: 'com.whitecloud233.herobrine_companion.client.companion.CompanionArchitectureChecks',
+        verifyCompanionAccess: 'com.whitecloud233.herobrine_companion.client.companion.CompanionAccessChecks',
+        verifyCompanionImages: 'com.whitecloud233.herobrine_companion.client.companion.CompanionImageChecks',
+        verifyCompanionLlmAdapters: 'com.whitecloud233.herobrine_companion.client.llm.LlmAdapterChecks'
+].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('companionChecksClasses')
+        mainClass = entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        classpath = sourceSets.companionChecks.runtimeClasspath
+        args projectDir.absolutePath
+    }
+}
+tasks.named('check') {
+    dependsOn 'verifyCompanionTime', 'verifyCompanionAccess', 'verifyCompanionImages', 'verifyCompanionLlmAdapters', 'verifyCompanionArchitecture'
+}

@@ -3,11 +3,9 @@ package com.whitecloud233.herobrine_companion.client.service;
 import com.whitecloud233.herobrine_companion.client.memory.ImportedMemory;
 import com.whitecloud233.herobrine_companion.client.memory.MemoryImportService;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -57,6 +55,7 @@ public final class ConversationImportChecks {
             check(store.getActiveConversationSummary(owner).isEmpty(), "Clear history left a stale summary");
 
             var validTarget = store.captureImportTarget(owner);
+            var previousChatTarget = store.captureTarget(owner);
             String activeBefore = store.ensureActiveConversation(owner).id();
             int beforeCount = store.listConversations(owner).size();
             Path sessionFile = environment.sessionFile(environment.session);
@@ -65,6 +64,7 @@ public final class ConversationImportChecks {
             Files.writeString(sessionFile.resolve("keep"), "keep");
             reject(() -> store.importMemory(validTarget, memory));
             check(store.listConversations(owner).size() == beforeCount, "Failed save retained partial import");
+            check(store.isCurrent(previousChatTarget), "Failed import invalidated the original chat target");
             check(store.getActiveConversationTitle(owner).equals(store.listConversations(owner).stream().filter(c -> c.id().equals(activeBefore)).findFirst().orElseThrow().title()),
                     "Failed save did not restore active conversation");
             check(Files.readString(sessionFile.resolve("keep")).equals("keep"), "Failed import damaged original file target");
@@ -76,15 +76,20 @@ public final class ConversationImportChecks {
             reject(() -> store.importMemory(validTarget, memory));
             check(store.getActiveImportedMemory(owner) == null, "Import crossed world boundary");
             store.saveAndClearSession();
+            environment.events.clear();
             environment.session = "corrupt";
             Path corrupt = environment.sessionFile(environment.session);
             Files.writeString(corrupt, "{broken-original-file");
-            expectCorruptLoadDiagnostic(store);
-            check(Files.readString(corrupt).equals("{broken-original-file"), "Loading corrupt state overwrote original file");
+            store.loadForCurrentSession();
+            check(environment.events.size() == 1 && environment.events.get(0).kind() == ConversationStorageEvent.Kind.RESET_CORRUPT,
+                    "Unreadable state was not reported and preserved");
+            check(Files.readString(environment.events.get(0).preservedFile()).equals("{broken-original-file"),
+                    "Recovery did not retain the original damaged bytes");
             var corruptTarget = store.captureImportTarget(owner);
-            reject(() -> store.importMemory(corruptTarget, memory));
+            store.importMemory(corruptTarget, memory);
             store.saveAndClearSession();
-            check(Files.readString(corrupt).equals("{broken-original-file"), "Failed import/logout overwrote corrupt source");
+            store.loadForCurrentSession();
+            check(store.getActiveImportedMemory(owner).equals(memory), "Damaged source still prevented new imports from persisting");
             System.out.println("ConversationImportChecks: " + checks + " checks passed");
         } finally {
             try (var files = Files.walk(directory)) {
@@ -95,28 +100,6 @@ public final class ConversationImportChecks {
 
     private interface IoAction { void run() throws IOException; }
 
-    private static void expectCorruptLoadDiagnostic(ConversationStore store) {
-        ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        PrintStream originalError = System.err;
-        // This regression runs in its own JVM. Capture only the intentionally corrupt load.
-        try (PrintStream error = new PrintStream(captured, true, StandardCharsets.UTF_8)) {
-            try {
-                System.setErr(error);
-                store.loadForCurrentSession();
-            } finally {
-                System.setErr(originalError);
-            }
-        }
-        String diagnostic = captured.toString(StandardCharsets.UTF_8);
-        List<String> lines = diagnostic.lines().toList();
-        boolean expected = lines.size() > 1
-                && lines.get(0).equals("java.io.IOException: Conversation file cannot be parsed; original file kept unchanged")
-                && lines.subList(1, lines.size()).stream().allMatch(line -> line.startsWith("\tat "));
-        // Unexpected exceptions or extra diagnostics must remain visible and fail the check.
-        if (!expected) originalError.print(diagnostic);
-        check(expected, "Corrupt conversation load did not report the expected diagnostic");
-    }
-
     private static void reject(IoAction action) throws IOException {
         try { action.run(); } catch (IOException expected) { checks++; return; }
         throw new AssertionError("Stale or unsavable import was accepted");
@@ -125,11 +108,13 @@ public final class ConversationImportChecks {
 
     private static final class Environment implements ConversationEnvironment {
         private final Path directory;
+        private final List<ConversationStorageEvent> events = new ArrayList<>();
         private String session = "world_a";
         private Environment(Path directory) { this.directory = directory; }
         @Override public String sessionKey() { return session; }
         @Override public Path sessionFile(String key) { return directory.resolve(key + ".json"); }
         @Override public Path exportDirectory() { return directory.resolve("exports"); }
         @Override public String defaultTitle() { return "Conversation"; }
+        @Override public void reportStorageEvent(ConversationStorageEvent event) { events.add(event); }
     }
 }

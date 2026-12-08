@@ -1,46 +1,44 @@
 package com.whitecloud233.herobrine_companion.client.service;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
-import net.minecraft.network.chat.Component;
-import net.neoforged.fml.loading.FMLPaths;
-
 import com.whitecloud233.herobrine_companion.client.memory.ImportedMemory;
-import com.whitecloud233.herobrine_companion.client.memory.ConversationFileWriter;
+import com.whitecloud233.herobrine_companion.client.service.ConversationData.ConversationMessage;
+import com.whitecloud233.herobrine_companion.client.service.ConversationData.ConversationThread;
+import com.whitecloud233.herobrine_companion.client.service.ConversationData.PlayerConversationState;
 
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.lang.reflect.Type;
-import java.nio.charset.Charset;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
 
 public class ConversationStore {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Type STORE_TYPE = new TypeToken<StoreData>() {}.getType();
     private static final ConversationStore INSTANCE = new ConversationStore(new MinecraftConversationEnvironment());
     private static final DateTimeFormatter EXPORT_FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
     private static final DateTimeFormatter EXPORT_LINE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final Object lock = new Object();
     private final ConversationEnvironment environment;
+    private final ConversationPersistence persistence;
     private long sessionGeneration;
     private String loadedSessionKey;
     private File loadedFile;
-    private boolean writableSession = true;
-    private StoreData storeData = new StoreData();
+    private ConversationData storeData = new ConversationData();
 
     public ConversationStore() { this(new MinecraftConversationEnvironment()); }
 
     ConversationStore(ConversationEnvironment environment) {
         this.environment = Objects.requireNonNull(environment);
+        this.persistence = new ConversationPersistence(environment::reportStorageEvent);
     }
 
     public static ConversationStore getInstance() {
@@ -54,7 +52,7 @@ public class ConversationStore {
                 return;
             }
 
-            if (Objects.equals(sessionKey, this.loadedSessionKey) && this.loadedFile != null) {
+            if (Objects.equals(sessionKey, this.loadedSessionKey) && this.persistence.writable()) {
                 return;
             }
 
@@ -62,19 +60,13 @@ public class ConversationStore {
             this.loadedSessionKey = sessionKey;
             this.sessionGeneration++;
             this.loadedFile = this.resolveSessionFile(sessionKey);
-            this.storeData = new StoreData();
-            this.writableSession = true;
-
-            if (this.loadedFile.exists()) {
-                try {
-                    StoreData loaded = this.readStoreData(this.loadedFile);
-                    if (loaded == null) throw new java.io.IOException("Conversation file cannot be parsed; original file kept unchanged");
-                    this.storeData = loaded;
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    this.writableSession = false;
-                    this.storeData = new StoreData();
-                }
+            this.storeData = new ConversationData();
+            try {
+                this.storeData = this.persistence.open(this.loadedFile.toPath());
+            } catch (IOException e) {
+                this.environment.reportStorageEvent(new ConversationStorageEvent(
+                        ConversationStorageEvent.Kind.LOAD_FAILED, this.loadedFile.toPath(), null, e));
+                return;
             }
 
             this.normalizeStoreLocked();
@@ -88,7 +80,8 @@ public class ConversationStore {
             this.loadedSessionKey = null;
             this.sessionGeneration++;
             this.loadedFile = null;
-            this.storeData = new StoreData();
+            this.persistence.close();
+            this.storeData = new ConversationData();
         }
     }
 
@@ -154,9 +147,10 @@ public class ConversationStore {
                     || !Objects.equals(target.sessionKey(), loadedSessionKey)) {
                 throw new java.io.IOException("The game session changed; reopen the import screen");
             }
-            if (!writableSession) throw new java.io.IOException("Existing conversation file is unreadable; import cannot overwrite it");
+            if (!this.persistence.writable()) throw new IOException("Conversation storage could not be opened: " + loadedFile);
             PlayerConversationState state = ensurePlayerStateLocked(target.playerId());
             String previousActive = state.activeConversationId;
+            long previousSelectionRevision = state.selectionRevision;
             ConversationThread imported = new ConversationThread();
             imported.id = UUID.randomUUID().toString();
             imported.title = memory.title().isBlank() ? fallbackConversationPrefix() : memory.title();
@@ -166,12 +160,14 @@ public class ConversationStore {
             imported.messages = new ArrayList<>();
             imported.importedMemory = memory;
             state.conversations.add(0, imported);
+            state.selectionRevision++;
             state.activeConversationId = imported.id;
             try {
-                ConversationFileWriter.write(loadedFile.toPath(), GSON.toJson(storeData));
+                this.saveTransactionLocked();
             } catch (java.io.IOException | RuntimeException e) {
                 state.conversations.remove(imported);
                 state.activeConversationId = previousActive;
+                state.selectionRevision = previousSelectionRevision;
                 throw e;
             }
             return toSummary(imported, true);
@@ -201,6 +197,7 @@ public class ConversationStore {
                 return;
             }
 
+            if (!Objects.equals(state.activeConversationId, conversation.id)) state.selectionRevision++;
             state.activeConversationId = conversation.id;
             this.touchConversationLocked(state, conversation, false);
             this.saveLocked();
@@ -210,6 +207,7 @@ public class ConversationStore {
     public void deleteConversation(UUID playerUUID, String conversationId) {
         synchronized (this.lock) {
             PlayerConversationState state = this.ensurePlayerStateLocked(playerUUID);
+            if (Objects.equals(state.activeConversationId, conversationId)) state.selectionRevision++;
             state.conversations.removeIf(conversation -> Objects.equals(conversation.id, conversationId));
             this.normalizePlayerStateLocked(state);
             this.saveLocked();
@@ -310,6 +308,8 @@ public class ConversationStore {
             PlayerConversationState state = this.ensurePlayerStateLocked(playerUUID);
             ConversationThread active = this.getActiveConversationLocked(state);
             active.messages.clear();
+            active.contentRevision++;
+            if (active.completedRequests != null) active.completedRequests.clear();
             active.importedMemory = null;
             active.summary = null;
             active.summaryMessageCount = 0;
@@ -319,6 +319,125 @@ public class ConversationStore {
             this.touchConversationLocked(state, active, false);
             this.saveLocked();
         }
+    }
+
+    public ConversationTarget captureTarget(UUID playerId) {
+        synchronized (lock) {
+            if (playerId == null) return null;
+            PlayerConversationState state = ensurePlayerStateLocked(playerId);
+            if (loadedFile == null || loadedSessionKey == null || !this.persistence.writable()) return null;
+            ConversationThread active = getActiveConversationLocked(state);
+            return new ConversationTarget(loadedSessionKey, sessionGeneration, playerId, active.id,
+                    state.selectionRevision, active.contentRevision);
+        }
+    }
+
+    public boolean isCurrent(ConversationTarget target) {
+        synchronized (lock) { return currentConversationLocked(target) != null; }
+    }
+
+    public List<ConversationMessageSnapshot> messages(ConversationTarget target) {
+        synchronized (lock) {
+            ConversationThread conversation = currentConversationLocked(target);
+            if (conversation == null) throw new java.util.concurrent.CancellationException("SESSION_CHANGED");
+            return conversation.messages.stream().map(message -> new ConversationMessageSnapshot(message.role, message.content)).toList();
+        }
+    }
+
+    public boolean commitExchange(ConversationTarget target, UUID requestId, String user, String assistant) throws java.io.IOException {
+        return commitExchange(target, requestId, user, assistant, false);
+    }
+
+    public boolean commitExchange(ConversationTarget target, UUID requestId, String user, String assistant, boolean transientObservation) throws java.io.IOException {
+        synchronized (lock) {
+            ConversationThread conversation = currentConversationLocked(target);
+            if (conversation == null) throw new java.io.IOException("SESSION_CHANGED");
+            if (conversation.completedRequests != null && conversation.completedRequests.contains(requestId.toString())) return false;
+            if (user == null || user.isBlank() || assistant == null || assistant.isBlank())
+                throw new java.io.IOException("Empty conversation exchange");
+            int messageCount = conversation.messages.size();
+            String previousTitle = conversation.title;
+            boolean previousAutoTitle = conversation.autoTitle;
+            long previousUpdatedAt = conversation.updatedAt;
+            List<String> previousRequests = new ArrayList<>(conversation.completedRequests);
+            try {
+                addMessageLocked(conversation, "user", user);
+                addMessageLocked(conversation, "assistant", assistant);
+                if (transientObservation) {
+                    conversation.messages.get(conversation.messages.size() - 2).transientObservation = true;
+                    conversation.messages.get(conversation.messages.size() - 1).transientObservation = true;
+                }
+                if (conversation.autoTitle) {
+                    conversation.title = makeConversationTitle(user);
+                    conversation.autoTitle = false;
+                }
+                conversation.updatedAt = System.currentTimeMillis();
+                if (conversation.completedRequests == null) conversation.completedRequests = new ArrayList<>();
+                conversation.completedRequests.add(requestId.toString());
+                while (conversation.completedRequests.size() > 128) conversation.completedRequests.remove(0);
+                this.saveTransactionLocked();
+                return true;
+            } catch (java.io.IOException | RuntimeException error) {
+                conversation.messages.subList(messageCount, conversation.messages.size()).clear();
+                conversation.title = previousTitle;
+                conversation.autoTitle = previousAutoTitle;
+                conversation.updatedAt = previousUpdatedAt;
+                conversation.completedRequests = previousRequests;
+                throw error;
+            }
+        }
+    }
+
+    public SummaryInput summaryInput(ConversationTarget target) {
+        synchronized (lock) {
+            ConversationThread conversation = currentConversationLocked(target);
+            if (conversation == null) return null;
+            return new SummaryInput(target, conversation.messages.stream().map(message ->
+                    new ConversationMessageSnapshot(message.role, message.transientObservation ? "" : message.content)).toList(),
+                    conversation.summary == null ? "" : conversation.summary, conversation.summaryMessageCount);
+        }
+    }
+
+    public boolean commitSummary(SummaryInput input, String summary) throws java.io.IOException {
+        synchronized (lock) {
+            ConversationThread conversation = currentConversationLocked(input.target());
+            if (conversation == null || conversation.summaryMessageCount != input.covered()
+                    || conversation.messages.size() < input.messages().size()) return false;
+            String previous = conversation.summary;
+            int covered = conversation.summaryMessageCount;
+            conversation.summary = summary;
+            conversation.summaryMessageCount = input.messages().size();
+            try {
+                this.saveTransactionLocked();
+            } catch (java.io.IOException | RuntimeException error) {
+                conversation.summary = previous;
+                conversation.summaryMessageCount = covered;
+                throw error;
+            }
+            return true;
+        }
+    }
+
+    public record SummaryInput(ConversationTarget target, List<ConversationMessageSnapshot> messages, String summary, int covered) {
+        public SummaryInput { messages = List.copyOf(messages); }
+    }
+
+    private ConversationThread currentConversationLocked(ConversationTarget target) {
+        if (target == null || !this.persistence.writable() || loadedFile == null || target.sessionGeneration() != sessionGeneration
+                || !Objects.equals(target.sessionKey(), loadedSessionKey)) return null;
+        PlayerConversationState state = storeData.players.get(target.playerId().toString());
+        if (state == null || state.selectionRevision != target.selectionRevision()
+                || !Objects.equals(state.activeConversationId, target.conversationId())) return null;
+        ConversationThread conversation = findConversationLocked(state, target.conversationId());
+        return conversation != null && conversation.contentRevision == target.contentRevision() ? conversation : null;
+    }
+
+    private static void addMessageLocked(ConversationThread conversation, String role, String text) {
+        ConversationMessage message = new ConversationMessage();
+        message.role = role;
+        message.content = text.trim();
+        message.createdAt = System.currentTimeMillis();
+        conversation.messages.add(message);
     }
 
     private PlayerConversationState ensurePlayerStateLocked(UUID playerUUID) {
@@ -338,13 +457,13 @@ public class ConversationStore {
             this.loadForCurrentSession();
         }
         if (this.storeData == null) {
-            this.storeData = new StoreData();
+            this.storeData = new ConversationData();
         }
     }
 
     private void normalizeStoreLocked() {
         if (this.storeData == null) {
-            this.storeData = new StoreData();
+            this.storeData = new ConversationData();
         }
         if (this.storeData.players == null) {
             this.storeData.players = new HashMap<>();
@@ -368,11 +487,6 @@ public class ConversationStore {
             if (conversation.title == null || conversation.title.isBlank()) {
                 conversation.title = this.fallbackConversationPrefix();
             }
-            // 旧存档平滑:尚无摘要且未归纳过时,把基线对齐到当前条数,
-            // 避免"resume 一条旧会话后立刻对全部历史做一次全量摘要"的意外 LLM 开销。
-            if (conversation.summary == null && conversation.summaryMessageCount == 0) {
-                conversation.summaryMessageCount = conversation.messages.size();
-            }
         }
 
         if (state.conversations.isEmpty()) {
@@ -395,6 +509,7 @@ public class ConversationStore {
         conversation.updatedAt = conversation.createdAt;
         conversation.messages = new ArrayList<>();
         state.conversations.add(0, conversation);
+        state.selectionRevision++;
         state.activeConversationId = conversation.id;
         return conversation;
     }
@@ -612,117 +727,23 @@ public class ConversationStore {
 
     private File resolveSessionFile(String sessionKey) { return environment.sessionFile(sessionKey).toFile(); }
 
-    private StoreData readStoreData(File file) throws Exception {
-        byte[] raw = Files.readAllBytes(file.toPath());
-        StoreData fallback = null;
-        for (Charset charset : this.getConversationCharsets()) {
-            StoreData parsed = this.tryParseStoreData(raw, charset);
-            if (parsed == null) {
-                continue;
-            }
-            if (!this.containsReplacementCharacters(parsed)) {
-                return parsed;
-            }
-            if (fallback == null) {
-                fallback = parsed;
-            }
-        }
-        return fallback;
-    }
-
-    private StoreData tryParseStoreData(byte[] raw, Charset charset) {
+    private void saveTransactionLocked() throws IOException {
         try {
-            String json = new String(raw, charset);
-            var parsed = com.google.gson.JsonParser.parseString(json);
-            if (!parsed.isJsonObject()) return null;
-            var root = parsed.getAsJsonObject();
-            if (!root.has("players") || !root.get("players").isJsonObject()) return null;
-            return GSON.fromJson(root, STORE_TYPE);
-        } catch (Exception ignored) {
-            return null;
+            this.persistence.save(this.storeData);
+        } catch (IOException e) {
+            this.environment.reportStorageEvent(new ConversationStorageEvent(
+                    ConversationStorageEvent.Kind.SAVE_FAILED, this.persistence.file(), null, e));
+            throw e;
         }
-    }
-
-    private List<Charset> getConversationCharsets() {
-        LinkedHashSet<Charset> charsets = new LinkedHashSet<>();
-        charsets.add(StandardCharsets.UTF_8);
-        charsets.add(Charset.defaultCharset());
-        charsets.add(Charset.forName("GB18030"));
-        return new ArrayList<>(charsets);
-    }
-
-    private boolean containsReplacementCharacters(StoreData data) {
-        if (data == null || data.players == null) {
-            return false;
-        }
-
-        for (PlayerConversationState state : data.players.values()) {
-            if (state == null || state.conversations == null) {
-                continue;
-            }
-            for (ConversationThread conversation : state.conversations) {
-                if (conversation == null) {
-                    continue;
-                }
-                if (this.hasReplacementCharacter(conversation.title)) {
-                    return true;
-                }
-                if (conversation.messages == null) {
-                    continue;
-                }
-                for (ConversationMessage message : conversation.messages) {
-                    if (message != null && (this.hasReplacementCharacter(message.role) || this.hasReplacementCharacter(message.content))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean hasReplacementCharacter(String text) {
-        return text != null && text.indexOf('\uFFFD') >= 0;
     }
 
     private void saveLocked() {
-        if (this.loadedFile == null || !this.writableSession) {
-            return;
-        }
-
+        if (this.loadedFile == null || !this.persistence.writable()) return;
         try {
-            ConversationFileWriter.write(this.loadedFile.toPath(), GSON.toJson(this.storeData));
-        } catch (Exception e) {
-            e.printStackTrace();
+            this.saveTransactionLocked();
+        } catch (IOException ignored) {
+            // Session and UI operations report failures without propagating into game event dispatch.
         }
-    }
-
-    private static class StoreData {
-        Map<String, PlayerConversationState> players = new HashMap<>();
-    }
-
-    private static class PlayerConversationState {
-        String activeConversationId;
-        List<ConversationThread> conversations = new ArrayList<>();
-    }
-
-    private static class ConversationThread {
-        String id;
-        String title;
-        boolean autoTitle = true;
-        long createdAt;
-        long updatedAt;
-        List<ConversationMessage> messages = new ArrayList<>();
-        ImportedMemory importedMemory;
-        /** 滚动摘要:最近一次已生成/注入的会话要点(空 = 尚无摘要)。 */
-        String summary;
-        /** 上次摘要已涵盖的条数(用于决定何时再触发一次滚动摘要)。缺省 0 = 尚未归纳。 */
-        int summaryMessageCount;
-    }
-
-    private static class ConversationMessage {
-        String role;
-        String content;
-        long createdAt;
     }
 
     public static final class ConversationSummary {
@@ -797,5 +818,3 @@ public class ConversationStore {
         }
     }
 }
-
-

@@ -110,6 +110,10 @@ public class HeroSummonItem extends Item {
                     ownerUUID = player.getUUID();
                 }
 
+                if (ownerUUID != null && com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(serverLevel.getServer(), ownerUUID)) {
+                    if (player != null) player.sendSystemMessage(Component.translatable("message.herobrine_companion.desktop.already_away"));
+                    return InteractionResult.FAIL;
+                }
                 HeroEntity existingHero = ownerUUID != null ? findHeroInAnyDimension(serverLevel.getServer(), ownerUUID) : null;
                 int actionType = HeroInvitationHelper.getInteractionType(level, clickedPos);
 
@@ -171,6 +175,10 @@ public class HeroSummonItem extends Item {
         UUID ownerUUID = stack != null ? getOwnerUUID(stack) : null;
         if (ownerUUID == null && player != null) ownerUUID = player.getUUID();
 
+        if (ownerUUID != null && com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(serverLevel.getServer(), ownerUUID)) {
+            if (player != null) player.sendSystemMessage(Component.translatable("message.herobrine_companion.desktop.already_away"));
+            return false;
+        }
         HeroEntity existingHero = ownerUUID != null ? findHeroInAnyDimension(serverLevel.getServer(), ownerUUID) : null;
         long currentTime = serverLevel.getGameTime();
 

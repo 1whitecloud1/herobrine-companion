@@ -22,6 +22,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, HerobrineCompanion.MODID);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.whitecloud233.herobrine_companion.entity.projectile.EchoArrowEntity>> ECHO_ARROW = ENTITY_TYPES.register("echo_arrow",
+            () -> EntityType.Builder.<com.whitecloud233.herobrine_companion.entity.projectile.EchoArrowEntity>of(com.whitecloud233.herobrine_companion.entity.projectile.EchoArrowEntity::new, MobCategory.MISC)
+                    .sized(.5F, .5F).clientTrackingRange(8).updateInterval(1).build("echo_arrow"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<HeroEntity>> HERO = ENTITY_TYPES.register("hero",
             () -> EntityType.Builder.of(HeroEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.8F) // Normal player size

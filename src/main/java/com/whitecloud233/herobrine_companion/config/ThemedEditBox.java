@@ -17,9 +17,6 @@ import net.minecraft.network.chat.Component;
  * 把它自带的灰白描边盖掉——两者位置只差 1px，视觉上完全被替换。</p>
  */
 public class ThemedEditBox extends MouseSelectableEditBox {
-    private static final int TEXT_COLOR = 0xFFE6E6E6;
-    private static final int TEXT_DISABLED = 0xFF7A7A7A;
-
     /** 1.20.1 的 EditBox 没有 isEditable()，这里自己记一份用于决定边框与字色。 */
     private boolean editable = true;
 
@@ -27,8 +24,8 @@ public class ThemedEditBox extends MouseSelectableEditBox {
         super(font, x, y, width, height, message);
         // 必须保持 bordered：它是原版"文字垂直居中"的唯一开关（见类注释）。
         this.setBordered(true);
-        this.setTextColor(TEXT_COLOR);
-        this.setTextColorUneditable(TEXT_DISABLED);
+        this.setTextColor(HeroTheme.TEXT_BRIGHT);
+        this.setTextColorUneditable(HeroTheme.DISABLED);
     }
 
     public boolean isEditable() {
@@ -39,7 +36,7 @@ public class ThemedEditBox extends MouseSelectableEditBox {
     public void setEditable(boolean editable) {
         this.editable = editable;
         super.setEditable(editable);
-        this.setTextColor(editable ? TEXT_COLOR : TEXT_DISABLED);
+        this.setTextColor(editable ? HeroTheme.TEXT_BRIGHT : HeroTheme.DISABLED);
     }
 
     @Override

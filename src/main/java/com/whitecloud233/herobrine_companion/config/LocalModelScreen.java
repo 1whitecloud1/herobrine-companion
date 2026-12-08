@@ -129,7 +129,7 @@ public class LocalModelScreen extends HeroPanelScreen {
                         this.testing = false;
                         this.status = Component.translatable(result.status().translationKey(),
                                 result.modelId(), result.statusCode());
-                        this.statusColor = result.reachable() ? 0xFF80FF80 : HeroTheme.WARN;
+                        this.statusColor = result.reachable() ? HeroTheme.GOOD : HeroTheme.WARN;
                         this.updateButtons();
                     });
                 });
@@ -141,7 +141,7 @@ public class LocalModelScreen extends HeroPanelScreen {
         LocalModelConnector.applyConfig(this.endpointDraft, this.modelDraft, this.keyDraft);
         ClientHooks.setApiEnabled(false);
         this.status = Component.translatable(PREFIX + "saved", this.modelDraft.trim());
-        this.statusColor = 0xFF80FF80;
+        this.statusColor = HeroTheme.GOOD;
         this.updateButtons();
     }
 

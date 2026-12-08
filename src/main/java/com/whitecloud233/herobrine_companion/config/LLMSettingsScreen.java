@@ -146,7 +146,7 @@ public class LLMSettingsScreen extends HeroPanelScreen {
     }
 
     private EditBox createNumberBox(int x, int y, int width, String translationKey, String initialValue) {
-        EditBox box = this.addRenderableWidget(new EditBox(this.font, x, y, width, 20, Component.translatable(translationKey)));
+        EditBox box = this.addRenderableWidget(new ThemedEditBox(this.font, x, y, width, 20, Component.translatable(translationKey)));
         box.setMaxLength(16);
         box.setValue(initialValue);
         box.setResponder(value -> {
@@ -298,16 +298,16 @@ public class LLMSettingsScreen extends HeroPanelScreen {
 
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.herobrine_companion.llm_settings.system_prompt"),
-                layout.editorX(), layout.editorY() - 12, 0xFFFFFF, false);
+                layout.editorX(), layout.editorY() - 12, HeroTheme.LABEL, false);
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.herobrine_companion.llm_settings.temperature"),
-                layout.editorX(), layout.numberLabelY(), 0xFFFFFF, false);
+                layout.editorX(), layout.numberLabelY(), HeroTheme.LABEL, false);
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.herobrine_companion.llm_settings.top_p"),
-                layout.topPBoxX(), layout.numberLabelY(), 0xFFFFFF, false);
+                layout.topPBoxX(), layout.numberLabelY(), HeroTheme.LABEL, false);
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.herobrine_companion.llm_settings.max_output_tokens"),
-                layout.maxOutputTokensBoxX(), layout.numberLabelY(), 0xFFFFFF, false);
+                layout.maxOutputTokensBoxX(), layout.numberLabelY(), HeroTheme.LABEL, false);
 
         guiGraphics.drawWordWrap(this.font,
                 Component.translatable("gui.herobrine_companion.llm_settings.system_prompt_hint"),

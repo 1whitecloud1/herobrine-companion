@@ -47,6 +47,7 @@ public final class ClientAiPrompts {
     }
 
     public static void sendAgentChatOutcome(String message, String reply, int kind) {
+        if (com.whitecloud233.herobrine_companion.client.desktop.DesktopPetController.get().active()) return;
         if (reply == null || reply.isBlank()) {
             return;
         }

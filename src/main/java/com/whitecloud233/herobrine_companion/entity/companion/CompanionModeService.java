@@ -22,6 +22,7 @@ public final class CompanionModeService {
             return CompanionModePolicy.Result.UNAVAILABLE;
         }
 
+        if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)) return CompanionModePolicy.Result.UNAVAILABLE;
         boolean restricted = hero.getEntityData().get(HeroEntity.IS_CHALLENGE_ACTIVE)
                 || ChallengeSession.isHeroInChallenge(hero)
                 || level.dimension() == ModStructures.END_RING_DIMENSION_KEY

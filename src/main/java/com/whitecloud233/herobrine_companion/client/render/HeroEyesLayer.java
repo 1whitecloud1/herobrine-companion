@@ -24,6 +24,10 @@ public class HeroEyesLayer extends RenderLayer<HeroEntity, PlayerModel<HeroEntit
         if (eyes == null) {
             return;
         }
+        if (com.whitecloud233.herobrine_companion.client.desktop.render.DesktopAvatarRenderContext
+                .captureDesktopEyes(livingEntity, poseStack, eyes)) {
+            return;
+        }
         VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.eyes(eyes));
         // RenderType.eyes 全亮发光(忽略光照)。15728880 = 满亮度;0xFFFFFFFF = 白色不透明
         this.getParentModel().renderToBuffer(poseStack, vertexConsumer, 15728880, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);

@@ -96,10 +96,12 @@ public class HeroRewardScreen extends HeroPanelScreen {
             index++;
         }
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> {
-            this.onClose();
-            Minecraft.getInstance().setScreen(new HeroScreen(this.entityId));
-        }).bounds(startX + panelW / 2 - 40, startY + panelH - 25, 80, 20).build());
+        this.addRenderableWidget(HeroTheme.button(
+                startX + panelW / 2 - 40, startY + panelH - 25, 80, 20,
+                Component.translatable("gui.back"), button -> {
+                    this.onClose();
+                    Minecraft.getInstance().setScreen(new HeroScreen(this.entityId));
+                }));
     }
 
     private boolean needsStateRefresh() {
@@ -119,10 +121,16 @@ public class HeroRewardScreen extends HeroPanelScreen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        HeroTheme.dimOverlay(guiGraphics, this.width, this.height);
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (this.minecraft == null || this.minecraft.level == null) return;
         if (needsStateRefresh()) { clearWidgets(); init(); }
         
+        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         
         int[] dims = panelDims();
@@ -135,7 +143,7 @@ public class HeroRewardScreen extends HeroPanelScreen {
         HeroTheme.plainPanel(guiGraphics, startX, startY, panelW, panelH);
 
         // 标题
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, startY + 10, 0xFFFFFF);
+        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, startY + 10, HeroTheme.LABEL);
 
         // --- 滚动列表区域 ---
         int listX = startX + 10;
@@ -190,8 +198,9 @@ public class HeroRewardScreen extends HeroPanelScreen {
                 }
                 
                 if (reward.items.size() == 1) {
-                    guiGraphics.drawString(this.font, reward.items.get(0).getHoverName(), itemX + 4, currentY + 6, 0xFFFFFF, false);
+                    guiGraphics.drawString(this.font, reward.items.get(0).getHoverName(), itemX + 4, currentY + 6, HeroTheme.TEXT_BRIGHT, false);
                 }
+                HeroTheme.divider(guiGraphics, listX, listX + listWidth - 10, currentY + ITEM_HEIGHT - 3);
             }
             
             // 更新按钮位置和可见性
@@ -218,9 +227,8 @@ public class HeroRewardScreen extends HeroPanelScreen {
             
             int barY = (int) (scrollOffset * (listHeight - barHeight) / maxScroll) + listY;
             
-            guiGraphics.fill(scrollBarX, scrollBarY, scrollBarX + 6, scrollBarY + scrollBarHeight, 0xFF000000);
-            guiGraphics.fill(scrollBarX, barY, scrollBarX + 6, barY + barHeight, 0xFF808080);
-            guiGraphics.fill(scrollBarX, barY, scrollBarX + 5, barY + barHeight - 1, 0xFFC0C0C0);
+            guiGraphics.fill(scrollBarX, scrollBarY, scrollBarX + 5, scrollBarY + scrollBarHeight, HeroTheme.SUNKEN);
+            guiGraphics.fill(scrollBarX, barY, scrollBarX + 5, barY + barHeight, HeroTheme.LABEL);
         }
 
         // 调用 super.render 绘制按钮 (它们会自动处理 visible)
@@ -269,12 +277,10 @@ public class HeroRewardScreen extends HeroPanelScreen {
     }
     
     
-    // 简单的按钮包装类，方便管理
-    private static class RewardButton extends Button {
+    private static class RewardButton extends HeroTheme.HeroButton {
         public final int index;
         public RewardButton(int x, int y, int width, int height, Component message, OnPress onPress, Tooltip tooltip, int index) {
-            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
-            this.setTooltip(tooltip);
+            super(x, y, width, height, message, onPress, tooltip);
             this.index = index;
         }
     }

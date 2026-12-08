@@ -231,10 +231,6 @@ public final class HeroGiftCatalog {
         return FOOD_RULES.containsKey(itemName);
     }
 
-    public static boolean isFoodStack(ItemStack stack) {
-        return isFoodName(itemName(stack));
-    }
-
     public static boolean isToolName(String itemName) {
         String bare = bareName(itemName);
         for (String suffix : TOOL_SUFFIXES) {
@@ -317,6 +313,11 @@ public final class HeroGiftCatalog {
             rift = food.rift();
             pollution = food.pollution();
             suspicion = food.suspicion();
+        } else if (stack.has(net.minecraft.core.component.DataComponents.FOOD)) {
+            kind = "food";
+            category = "cooked";
+            memory = 0;
+            warmth = 4;
         } else if (RIFT_GIFT_NAMES.contains(itemName)) {
             category = "rift";
             memory = 3;

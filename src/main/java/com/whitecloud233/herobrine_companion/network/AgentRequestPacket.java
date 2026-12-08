@@ -34,6 +34,9 @@ import java.util.UUID;
  * {@link AgentToolResultPacket} 把结果送回，客户端据此关联（M4 共享基础设施）。</p>
  */
 public record AgentRequestPacket(String kind, String name, String argsJson, UUID requestId) implements CustomPacketPayload {
+    private static final int MAX_KIND_LENGTH = 16;
+    private static final int MAX_NAME_LENGTH = 64;
+    private static final int MAX_ARGS_LENGTH = 2048;
 
     public static final String KIND_TOOL = "tool";
     public static final String KIND_TASK = "task";
@@ -45,11 +48,11 @@ public record AgentRequestPacket(String kind, String name, String argsJson, UUID
             StreamCodec.<FriendlyByteBuf, UUID>of((buf, uuid) -> buf.writeUUID(uuid), buf -> buf.readUUID());
 
     public static final StreamCodec<FriendlyByteBuf, AgentRequestPacket> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(16),
+            ByteBufCodecs.stringUtf8(MAX_KIND_LENGTH),
             AgentRequestPacket::kind,
-            ByteBufCodecs.stringUtf8(64),
+            ByteBufCodecs.stringUtf8(MAX_NAME_LENGTH),
             AgentRequestPacket::name,
-            ByteBufCodecs.stringUtf8(2048),
+            ByteBufCodecs.stringUtf8(MAX_ARGS_LENGTH),
             AgentRequestPacket::argsJson,
             UUID_STREAM_CODEC,
             AgentRequestPacket::requestId,
@@ -57,9 +60,9 @@ public record AgentRequestPacket(String kind, String name, String argsJson, UUID
     );
 
     public AgentRequestPacket {
-        kind = kind == null ? "" : kind;
-        name = name == null ? "" : name;
-        argsJson = argsJson == null ? "" : argsJson;
+        kind = NetworkText.requireBounded(kind, MAX_KIND_LENGTH, "Request kind");
+        name = NetworkText.requireBounded(name, MAX_NAME_LENGTH, "Request name");
+        argsJson = NetworkText.requireBounded(argsJson, MAX_ARGS_LENGTH, "Request JSON");
         requestId = requestId == null ? UUID.randomUUID() : requestId;
     }
 
@@ -79,6 +82,11 @@ public record AgentRequestPacket(String kind, String name, String argsJson, UUID
 
     private static void route(ServerPlayer player, String kind, String name, String argsJson, UUID requestId) {
         if (player.getServer() == null) {
+            return;
+        }
+        if (com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(player.server, player.getUUID())) {
+            PacketHandler.sendToPlayer(new AgentToolResultPacket(requestId, name, false,
+                    Component.translatable("message.herobrine_companion.desktop.already_away").getString()), player);
             return;
         }
         HeroEntity hero = HeroSummonItem.findHeroInAnyDimension(player.getServer(), player.getUUID());

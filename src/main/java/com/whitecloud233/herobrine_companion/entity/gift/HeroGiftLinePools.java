@@ -25,7 +25,6 @@ public final class HeroGiftLinePools {
             Map.entry("food_accepted_golden", 10),
             Map.entry("food_accepted_raw", 10),
             Map.entry("food_accepted_rotten", 10),
-            Map.entry("food_required", 10),
             Map.entry("item_changed", 10),
             Map.entry("judged", 10),
             Map.entry("night_return", 10),

@@ -83,6 +83,7 @@ public class HeroEndringEvent {
     }
 
     private static void handleHeroJoin(HeroEntity newHero, EntityJoinLevelEvent event) {
+        if (newHero.removeTag(com.whitecloud233.herobrine_companion.desktop.DesktopPresence.STAGED)) return;
         // Recovery commits its canonical entity only after every join listener accepts the spawn.
         if (newHero.removeTag(HeroRecoveryService.TAG_STAGED_RECOVERY)
                 || newHero.removeTag(EndRingContext.TAG_TRANSFER_STAGED)) {

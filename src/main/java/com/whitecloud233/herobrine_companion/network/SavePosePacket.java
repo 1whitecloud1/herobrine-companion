@@ -70,6 +70,7 @@ public class SavePosePacket implements CustomPacketPayload {
                 if (player instanceof ServerPlayer sender && sender.level() != null) {
                     Entity entity = sender.level().getEntity(this.entityId);
                     if (entity instanceof HeroEntity hero) {
+                        if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                         hero.isPoseEditing = this.isPosing;
                         hero.customPoseAngles = copyAngles(this.angles);
 

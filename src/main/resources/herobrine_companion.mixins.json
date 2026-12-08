@@ -2,10 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.whitecloud233.herobrine_companion.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_21",
   "refmap": "herobrine_companion.refmap.json",
   "plugin": "com.whitecloud233.herobrine_companion.mixin.HerobrineCompanionMixinPlugin",
   "mixins": [
+    "EchoArrowAccess",
+    "EchoArrowDamageMixin",
     "LivingEntityMixin",
     "PoemPlayerAttackMixin",
     "DragonSittingScanningPhaseMixin",
@@ -22,6 +24,12 @@
     "LevelMixin"
   ],
   "client": [
+    "client.BlendModeAccessor",
+    "client.DesktopLightingAccessor",
+    "client.DesktopPetLifecycleMixin",
+    "client.EchoBowLivingRendererMixin",
+    "client.EchoBowHumanoidMixin",
+    "client.EchoBowHeldItemMixin",
     "client.PoemOutlineFrameMixin",
     "client.PoemLivingRendererMixin",
     "client.PoemHumanoidRenderMixin",

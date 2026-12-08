@@ -1,0 +1,11 @@
+{
+  "type": "herobrine_companion:desktop_waiting_type",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "layers": [{"block": "minecraft:air", "height": 1}],
+      "biome": "minecraft:the_void",
+      "structures": {"structures": {}}
+    }
+  }
+}

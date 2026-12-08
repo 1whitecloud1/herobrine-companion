@@ -63,6 +63,10 @@ public class HeroDimensionHandler {
     }
 
     private static boolean transferHero(ServerLevel fromLevel, ServerLevel toLevel, ServerPlayer player, boolean entering) {
+        if (com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.active(player.server, player.getUUID())) {
+            com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService.recoverOwner(player.server, player.getUUID());
+            return false;
+        }
         HeroEntity source = HeroLifecycleHandler.findOwnedHero(fromLevel != null ? fromLevel : toLevel, player.getUUID());
         CompoundTag playerData = player.getPersistentData();
         CompoundTag snapshot = null;

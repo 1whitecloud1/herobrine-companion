@@ -24,7 +24,8 @@ public final class AgentFeedbackChecks {
         String root = "src/main/java/com/whitecloud233/herobrine_companion/";
         String methods = select(root + "client/service/AIService.java", "executeNamedToolAction",
                 "executeAgentToolAction", "buildToolResultSynthesisPrompt")
-                + select(root + "network/AgentRequestPacket.java", "route");
+                + select(root + "network/AgentRequestPacket.java", "route")
+                .replace("com.whitecloud233.herobrine_companion.desktop.DesktopDepartureService", "DesktopDepartureService");
         int checks;
         try (var fixture = SourceFixturesChecks.compile("AgentFeedbackFixture", IMPORTS
                 + "public class AgentFeedbackFixture {" + HARNESS + methods + "}")) {
@@ -33,7 +34,8 @@ public final class AgentFeedbackChecks {
         // Substitute only game type names; run the actual environment collection loop with controlled entities.
         String environment = select(root + "client/service/AIGameContextSupport.java", "getDynamicGameData")
                 .replace("net.minecraft.world.entity.Entity", "Entity")
-                .replace("net.minecraft.core.registries.BuiltInRegistries", "BuiltInRegistries");
+                .replace("net.minecraft.core.registries.BuiltInRegistries", "BuiltInRegistries")
+                .replace("com.whitecloud233.herobrine_companion.client.desktop.DesktopPetController", "DesktopPetController");
         try (var fixture = SourceFixturesChecks.compile("EnvironmentContextFixture", IMPORTS
                 + "public class EnvironmentContextFixture {" + ENVIRONMENT + environment + "}")) {
             checks += (int) fixture.type().getMethod("run").invoke(null);
@@ -215,7 +217,9 @@ public final class AgentFeedbackChecks {
             Level level() { return level; }
             HeroAgent getHeroAgent() { return new HeroAgent(); }
         }
+        static class DesktopDepartureService { static boolean active(Object server, UUID owner) { return false; } }
         static class ServerPlayer {
+            Object server = level;
             Object getServer() { return level; } UUID getUUID() { return PLAYER; }
             Level serverLevel() { return level; } Object position() { return new Object(); }
             void sendSystemMessage(Object message) {}
@@ -225,7 +229,10 @@ public final class AgentFeedbackChecks {
             static boolean performSummonOrTeleport(Level world, ServerPlayer player, Object pos) { return true; }
         }
         static class HeroSummonTool { static final String ID="hero_summon_to_player"; }
-        static class Component { static Object translatable(String key) { return key; } }
+        record Component(String key) {
+            static Component translatable(String key) { return new Component(key); }
+            String getString() { return key; }
+        }
         static class ModStructures { static final Object END_RING_DIMENSION_KEY = new Object(); }
         enum AgentIntention { REMEDIATE, INVESTIGATE }
         record Classification(AgentIntention intention) {
@@ -298,6 +305,9 @@ public final class AgentFeedbackChecks {
             check(getDynamicGameData().contains("minecraft:pig"), "new entities appear on next request");
             mc.player.cheats = false;
             check(getDynamicGameData().contains("minecraft:pig"), "perception remains available without command permission");
+            String desktop = getDynamicGameData(true);
+            check(desktop.contains("GAME-RELAYED STATE") && desktop.contains("16.0/20.0"), "Desktop health is relayed from the game");
+            check(!desktop.contains("minecraft:pig") && !desktop.contains("Entities within 20 blocks"), "Game entities are not desktop surroundings");
             mc.player.connection = null;
             check(getDynamicGameData().isEmpty(), "disconnected client must not reuse last world's facts");
             return checks;
@@ -313,6 +323,8 @@ public final class AgentFeedbackChecks {
             Connection connection = new Connection(); boolean cheats = true;
             Player() { super("test:player", 0); }
             boolean hasPermissions(int permission) { return cheats; }
+            float getHealth() { return 16; }
+            float getMaxHealth() { return 20; }
         }
         static class Level {
             List<Entity> entities = new ArrayList<>();
@@ -322,6 +334,10 @@ public final class AgentFeedbackChecks {
             static final Minecraft instance = new Minecraft();
             Player player = new Player(); Level level = new Level();
             static Minecraft getInstance() { return instance; }
+        }
+        static class DesktopPetController {
+            static DesktopPetController get() { return new DesktopPetController(); }
+            boolean away() { return false; }
         }
         static class Connection {
             List<ResourceKey<Level>> levels() { return List.of(); }

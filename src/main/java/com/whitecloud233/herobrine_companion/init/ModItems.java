@@ -26,6 +26,8 @@ public class ModItems {
     public static final DeferredItem<Item> SOURCE_CODE_FRAGMENT = ITEMS.register("source_code_fragment", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
     public static final DeferredItem<Item> DESTRUCTION_GOD_HEROBRINE_SPAWN_EGG = ITEMS.register("destruction_god_herobrine_spawn_egg", () -> new DestructionGodSpawnEggItem(ModEntities.DESTRUCTION_GOD_HEROBRINE, 0x5E4A43, 0xF4F4F4, new Item.Properties().rarity(Rarity.EPIC)));
 
+    public static final DeferredItem<EchoBowItem> ECHO_BOW = ITEMS.register("echo_bow", () -> new EchoBowItem(new Item.Properties().rarity(Rarity.EPIC)));
+
     // New Items
     public static final DeferredItem<MemoryShardItem> MEMORY_SHARD = ITEMS.register("memory_shard", () -> new MemoryShardItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredItem<RecallStoneItem> RECALL_STONE = ITEMS.register("recall_stone", () -> new RecallStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));

@@ -1,0 +1,36 @@
+// Only the standalone Mixin regression harness uses LaunchWrapper.
+repositories {
+    maven {
+        url = 'https://libraries.minecraft.net/'
+        content { includeModule 'net.minecraft', 'launchwrapper' }
+    }
+}
+
+sourceSets {
+    poemLayerChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/PoemLayer*Checks.java', '**/SourceFixturesChecks.java'
+        resources.setSrcDirs(['src/test/poem-layers'])
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+
+dependencies {
+    // Use the project's current ASM/logging libraries, not LaunchWrapper's legacy copies.
+    poemLayerChecksImplementation('net.minecraft:launchwrapper:1.12') { transitive = false }
+}
+sourceSets.regression.java.exclude '**/PoemLayer*Checks.java'
+
+['Vanilla', 'Redirect'].each { mode ->
+    def verification = tasks.register("verifyPoemLayers${mode}", JavaExec) {
+        group = 'verification'
+        description = "Apply the production rendering mixin ${mode == 'Redirect' ? 'alongside an Apoli-style redirect' : 'without a competing mod'}."
+        dependsOn tasks.named('poemLayerChecksClasses')
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        classpath = sourceSets.poemLayerChecks.runtimeClasspath
+        mainClass = 'com.whitecloud233.herobrine_companion.client.render.PoemLayerCompatibilityChecks'
+        args projectDir.absolutePath, mode
+    }
+    tasks.named('check') { dependsOn verification }
+}

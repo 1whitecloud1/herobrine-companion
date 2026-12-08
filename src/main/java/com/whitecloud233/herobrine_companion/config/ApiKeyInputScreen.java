@@ -73,7 +73,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
     private int discoveredModelIndex = -1;
     private boolean modelDiscoveryInFlight = false;
     private Component modelDiscoveryStatus = Component.literal("");
-    private int modelDiscoveryStatusColor = 0xAAAAAA;
+    private int modelDiscoveryStatusColor = HeroTheme.DISABLED;
     private String lastModelDiscoveryKey = "";
     private boolean modelDropdownOpen = false;
     private int modelDropdownScrollIndex = 0;
@@ -728,7 +728,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
         String apiKey = this.apiKeyBox.getValue().trim();
         if (endpoint.isEmpty() || apiKey.isEmpty() || apiKey.equals(LLMConfig.getDefaultApiKeyPlaceholder())) {
             this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_required");
-            this.modelDiscoveryStatusColor = 0xFF8080;
+            this.modelDiscoveryStatusColor = HeroTheme.WARN;
             this.clearDiscoveredModelListOnly();
             this.updateFetchModelsButtonState();
             return;
@@ -740,7 +740,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
                 : LLMConfig.detectEndpointFormat(endpoint);
         this.modelDiscoveryInFlight = true;
         this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_fetching");
-        this.modelDiscoveryStatusColor = 0xAAAAAA;
+        this.modelDiscoveryStatusColor = HeroTheme.VALUE;
         this.clearDiscoveredModelListOnly();
         this.updateFetchModelsButtonState();
 
@@ -779,7 +779,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
         this.modelDiscoveryInFlight = false;
         if (!discoveryKey.equals(this.buildModelDiscoveryKey())) {
             this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_changed");
-            this.modelDiscoveryStatusColor = 0xAAAAAA;
+            this.modelDiscoveryStatusColor = HeroTheme.DISABLED;
             this.updateFetchModelsButtonState();
             return;
         }
@@ -792,7 +792,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
             if (this.discoveredModels.isEmpty()) {
                 this.discoveredModelIndex = -1;
                 this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_empty");
-                this.modelDiscoveryStatusColor = 0xFFB366;
+                this.modelDiscoveryStatusColor = HeroTheme.CAUTION;
             } else {
                 String currentModel = this.modelBox.getValue().trim();
                 int currentIndex = this.discoveredModels.indexOf(currentModel);
@@ -806,15 +806,15 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
                 this.modelDiscoveryStatus = Component.translatable(
                         "gui.herobrine_companion.api_setup.model_discovery_success",
                         this.discoveredModels.size());
-                this.modelDiscoveryStatusColor = 0x80FF80;
+                this.modelDiscoveryStatusColor = HeroTheme.GOOD;
             }
         } else if (result.httpStatus() > 0) {
             this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_http_error", result.httpStatus());
-            this.modelDiscoveryStatusColor = 0xFF8080;
+            this.modelDiscoveryStatusColor = HeroTheme.WARN;
             this.clearDiscoveredModelListOnly();
         } else {
             this.modelDiscoveryStatus = Component.translatable("gui.herobrine_companion.api_setup.model_discovery_failed", result.error());
-            this.modelDiscoveryStatusColor = 0xFF8080;
+            this.modelDiscoveryStatusColor = HeroTheme.WARN;
             this.clearDiscoveredModelListOnly();
         }
 
@@ -842,7 +842,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
                 index + 1,
                 this.discoveredModels.size(),
                 this.discoveredModels.get(index));
-        this.modelDiscoveryStatusColor = 0x9FD2FF;
+        this.modelDiscoveryStatusColor = HeroTheme.LABEL;
         this.updateSaveButtonState();
     }
 
@@ -867,7 +867,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
     private void clearDiscoveredModels() {
         this.clearDiscoveredModelListOnly();
         this.modelDiscoveryStatus = Component.literal("");
-        this.modelDiscoveryStatusColor = 0xAAAAAA;
+        this.modelDiscoveryStatusColor = HeroTheme.DISABLED;
         this.updateFetchModelsButtonState();
     }
 
@@ -969,7 +969,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
             String prefix = selected ? "> " : "  ";
             String display = this.trimToWidth(prefix + model, this.modelDropdownWidth - 10);
             guiGraphics.drawString(this.font, display, this.modelDropdownX + 5, rowY + 5,
-                    selected ? 0xB8FFB8 : 0xE6E6E6, false);
+                    selected ? HeroTheme.TEXT_BRIGHT : HeroTheme.TEXT, false);
         }
 
         if (this.discoveredModels.size() > visibleRows) {
@@ -979,8 +979,8 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
             int maxScroll = this.discoveredModels.size() - visibleRows;
             int thumbHeight = Math.max(8, trackHeight * visibleRows / this.discoveredModels.size());
             int thumbTop = trackTop + (trackHeight - thumbHeight) * this.modelDropdownScrollIndex / Math.max(1, maxScroll);
-            guiGraphics.fill(trackX, trackTop, trackX + 2, trackTop + trackHeight, 0xFF333333);
-            guiGraphics.fill(trackX, thumbTop, trackX + 2, thumbTop + thumbHeight, 0xFFAAAAAA);
+            guiGraphics.fill(trackX, trackTop, trackX + 2, trackTop + trackHeight, HeroTheme.BG_SIDE);
+            guiGraphics.fill(trackX, thumbTop, trackX + 2, thumbTop + thumbHeight, HeroTheme.LABEL);
         }
     }
 
@@ -1054,7 +1054,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
             HeroTheme.overlayRow(guiGraphics, this.formatDropdownX + 1, rowY,
                     this.formatDropdownWidth - 2, FORMAT_DROPDOWN_ROW_HEIGHT, selected, hovered);
             guiGraphics.drawString(this.font, this.getFormatButtonMessage(format),
-                    this.formatDropdownX + 5, rowY + 4, selected ? 0xB8FFB8 : 0xE6E6E6, false);
+                    this.formatDropdownX + 5, rowY + 4, selected ? HeroTheme.TEXT_BRIGHT : HeroTheme.TEXT, false);
         }
     }
 
@@ -1139,7 +1139,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
 
         textY = this.drawWrappedCenteredText(guiGraphics,
                 this.getEndpointDisplayMessage(),
-                layout.centerX(), textY, infoWidth, 0x9FD2FF);
+                layout.centerX(), textY, infoWidth, HeroTheme.LABEL);
         textY = this.drawWrappedCenteredText(guiGraphics, this.getProviderHint(), layout.centerX(), textY + 2, infoWidth, HeroTheme.TEXT);
         this.drawWrappedCenteredText(guiGraphics,
                 Component.translatable("gui.herobrine_companion.api_setup.prompt_safe"),
@@ -1168,10 +1168,7 @@ public class ApiKeyInputScreen extends HeroPanelScreen {
         int right = layout.contentX() + layout.contentWidth() + 6;
         int top = layout.viewportTop();
         int bottom = layout.viewportTop() + layout.viewportHeight();
-        guiGraphics.fill(left, top, right, bottom, HeroTheme.BG_MAIN);
-        guiGraphics.renderOutline(left, top, right - left, bottom - top, HeroTheme.BORDER);
-        // 顶栏强调条：与 HeroScreen 标题栏同款蓝色。
-        guiGraphics.fill(left + 1, top + 1, Math.min(right - 1, left + 1 + 140), top + 3, HeroTheme.ACCENT);
+        HeroTheme.plainPanel(guiGraphics, left, top, right - left, bottom - top);
     }
 
     @Override

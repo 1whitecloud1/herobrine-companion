@@ -12,6 +12,11 @@ public interface SpeechOutput {
 
     CompletableFuture<Void> speak(String text, TtsOptions options);
 
+    /** A provisional line must still be allowed when synthesis/playback actually starts. */
+    default CompletableFuture<Void> speak(String text, TtsOptions options, java.util.function.BooleanSupplier allowed) {
+        return allowed.getAsBoolean() ? speak(text, options) : CompletableFuture.completedFuture(null);
+    }
+
     /** 立即打断当前正在播报的内容。 */
     void stop();
 

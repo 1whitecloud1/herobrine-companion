@@ -31,7 +31,7 @@ public class AIDebugScreen extends Screen {
     private static final int COL_TEXT = HeroTheme.TEXT;
     private static final int COL_INFO = HeroTheme.INFO;
     private static final int COL_WARN = HeroTheme.WARN;
-    private static final int COL_SELECT = 0xFF40485C;
+    private static final int COL_SELECT = HeroTheme.SELECTED;
 
     private static final int LIST_WIDTH = 230;
     private static final int ROW_HEIGHT = 18;
@@ -88,6 +88,11 @@ public class AIDebugScreen extends Screen {
             return null;
         }
         return this.entries.get(this.selected);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        HeroTheme.dimOverlay(guiGraphics, this.width, this.height);
     }
 
     @Override
@@ -203,7 +208,7 @@ public class AIDebugScreen extends Screen {
                 if (startCol < endCol) {
                     int x1 = line.x() + this.font.width(line.text().substring(0, startCol));
                     int x2 = line.x() + this.font.width(line.text().substring(0, endCol));
-                    g.fill(x1, line.y(), x2, line.y() + 10, 0x804A90D9);
+                    g.fill(x1, line.y(), x2, line.y() + 10, 0x801448FF);
                 }
             }
         }

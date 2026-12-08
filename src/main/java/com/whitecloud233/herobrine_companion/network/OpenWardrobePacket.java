@@ -34,6 +34,7 @@ public record OpenWardrobePacket(int entityId) implements CustomPacketPayload {
                 // 在服务端获取对应的实体
                 Entity entity = player.level().getEntity(packet.entityId());
                 if (entity instanceof HeroEntity hero) {
+                    if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                     // 1.21.1: 移除 NetworkHooks，原版 ServerPlayer 原生支持携带 Buf 打开菜单
                     player.openMenu(
                             new SimpleMenuProvider(

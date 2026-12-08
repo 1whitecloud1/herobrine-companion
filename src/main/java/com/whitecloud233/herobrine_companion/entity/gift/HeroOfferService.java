@@ -75,10 +75,10 @@ public final class HeroOfferService {
 
     /** UI 动作入口(Bedrock handle_ui_offer_action)。 */
     public static boolean handleUIOfferAction(HeroEntity hero, ServerPlayer player, String action) {
-        if (!"offer_carried_item_to_hero".equals(action) && !"offer_food_to_hero".equals(action)) {
+        if (!"offer_carried_item_to_hero".equals(action)) {
             return false;
         }
-        return handleOffer(hero, player, "offer_food_to_hero".equals(action));
+        return handleOffer(hero, player);
     }
 
     /** 潜行 + 手持物品快捷入口(Bedrock handle_direct_interact_offer)。 */
@@ -92,15 +92,18 @@ public final class HeroOfferService {
         if (hero.getOwnerUUID() != null && !hero.getOwnerUUID().equals(player.getUUID())) {
             return false;
         }
-        return handleOffer(hero, player, false);
+        return handleOffer(hero, player);
     }
 
     // ------------------------------------------------------------------
     // 主编排(等价 Bedrock _handle_offer)
     // ------------------------------------------------------------------
 
-    public static boolean handleOffer(HeroEntity hero, ServerPlayer player, boolean foodOnly) {
-        if (hero.level().isClientSide || player.level() != hero.level()) {
+    public static boolean handleOffer(HeroEntity hero, ServerPlayer player) {
+        if (hero.level().isClientSide || player.level() != hero.level() || !hero.isAlive()
+                || com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)
+                || hero.isChallengeActiveState() || hero.getOwnerUUID() == null
+                || !hero.getOwnerUUID().equals(player.getUUID())) {
             return false;
         }
         double distSq = hero.distanceToSqr(player);
@@ -150,12 +153,6 @@ public final class HeroOfferService {
                 classified.memory(), classified.warmth(), classified.restraint(), classified.rift(),
                 classified.pollution(), classified.suspicion(), classified.valueTier(),
                 false, false, false);
-
-        if (foodOnly && !"food".equals(offer.kind())) {
-            HeroGiftReactionService.sendLocalLine(hero, player, "food_required", null, 0, null);
-            runtime.cooldownUntil = now + 40;
-            return true;
-        }
 
         // 秘密喜好:惰性生成,一次定型
         profile.secretFavorites.putAll(HeroGiftSecret.ensureFavorites(profile.secretFavorites, player.getRandom()));

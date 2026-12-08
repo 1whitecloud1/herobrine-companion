@@ -32,6 +32,7 @@ public record RequestActionPacket(int entityId, int questId, Action action) impl
             if (context.player() instanceof ServerPlayer player) {
                 Entity entity = player.level().getEntity(packet.entityId);
                 if (entity instanceof HeroEntity hero) {
+                    if (com.whitecloud233.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                     if (packet.action == Action.ACCEPT) {
                         HeroQuestManager.startQuest(hero, player, packet.questId);
                     } else if (packet.action == Action.CANCEL) {

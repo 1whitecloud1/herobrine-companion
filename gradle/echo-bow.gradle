@@ -1,0 +1,81 @@
+// Echo bow verification has no optional animation-mod dependency and never ships test classes.
+sourceSets {
+    echoBowChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/echo/*Checks.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath + configurations.echoBowChecksRuntimeClasspath
+    }
+    echoGameTest {
+        java.setSrcDirs(['src/gametest/java'])
+        resources.setSrcDirs(['src/gametest/resources'])
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+sourceSets.regression.java.exclude '**/echo/*Checks.java'
+dependencies {
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-jemalloc'].each { module ->
+        echoBowChecksRuntimeOnly "org.lwjgl:${module}:3.3.3:natives-windows"
+    }
+}
+['verifyEchoBow': 'EchoBowChecks', 'verifyEchoBowShaders': 'EchoBowShaderChecks'].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('echoBowChecksClasses')
+        mainClass = "com.whitecloud233.herobrine_companion.echo.${entry}"
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        classpath = sourceSets.echoBowChecks.runtimeClasspath
+        args projectDir.absolutePath
+    }
+}
+tasks.named('check') { dependsOn 'verifyEchoBow' }
+tasks.register('verifyEchoBowModels', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('echoBowChecksClasses')
+    mainClass = 'com.whitecloud233.herobrine_companion.client.echo.EchoModelChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    classpath = sourceSets.echoBowChecks.runtimeClasspath
+    args projectDir.absolutePath
+}
+neoForge {
+    if (providers.gradleProperty('echoBowGameTests').map { it.toBoolean() }.getOrElse(false)) {
+        mods.named("${mod_id}") { sourceSet(sourceSets.echoGameTest) }
+    }
+    runs.named('gameTestServer') {
+        gameDirectory = project.file('.codex-tmp/echo-bow-gametest')
+    }
+}
+
+def epicFightSmoke = providers.gradleProperty('echoBowEpicFightSmoke').map { it.toBoolean() }.getOrElse(false)
+if (epicFightSmoke || providers.gradleProperty('echoBowClientSmoke').map { it.toBoolean() }.getOrElse(false)) {
+    sourceSets {
+        echoClientSmoke {
+            java.setSrcDirs(['src/clienttest/java'])
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+    if (epicFightSmoke) { dependencies { runtimeOnly 'curse.maven:epic-fight-mod-405076:8080214' } }
+    neoForge {
+        mods.named("${mod_id}") { sourceSet(sourceSets.echoClientSmoke) }
+        runs.named('client') {
+            gameDirectory = project.file('.codex-tmp/echo-bow-client')
+            systemProperty 'echo.bow.smoke.output', project.file('build/reports/echo-bow').absolutePath
+            systemProperty 'echo.bow.smoke.epicfight', epicFightSmoke.toString()
+        }
+    }
+    def gameDir = project.file('.codex-tmp/echo-bow-client')
+    def report = project.file('build/reports/echo-bow/client-smoke.txt')
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        doFirst {
+            gameDir.mkdirs()
+            new File(gameDir, 'options.txt').setText('lang:en_us\nrenderDistance:2\nsimulationDistance:5\nmaxFps:60\npauseOnLostFocus:false\nguiScale:2\nonboardAccessibility:false\n', 'UTF-8')
+            report.parentFile.mkdirs()
+            report.setText('pending', 'UTF-8')
+        }
+        doLast {
+            if (!report.exists() || report.getText('UTF-8') != 'passed') throw new GradleException('Echo client smoke failed: ' + (report.exists() ? report.getText('UTF-8') : 'missing report'))
+        }
+    }
+}

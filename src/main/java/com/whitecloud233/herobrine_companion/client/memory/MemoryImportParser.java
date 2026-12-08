@@ -20,7 +20,6 @@ public final class MemoryImportParser {
 
     public static ImportedMemory parse(String source, String suggestedTitle) {
         if (source == null || source.isBlank()) throw new IllegalArgumentException("Memory is empty");
-        if (source.length() > ImportedMemory.MAX_CHARACTERS) throw new IllegalArgumentException("Memory is too large");
         String text = source.startsWith("\uFEFF") ? source.substring(1) : source;
         text = text.replace("\r\n", "\n").replace('\r', '\n').strip();
         if (text.startsWith("{") || text.startsWith("[")) return parseJson(text, suggestedTitle);
@@ -39,6 +38,7 @@ public final class MemoryImportParser {
         if (root.isJsonArray()) messages = root.getAsJsonArray();
         else if (root.isJsonObject()) {
             JsonObject object = root.getAsJsonObject();
+            if (object.has("players")) return parseConversationStore(object, suggestedTitle);
             for (String key : object.keySet()) {
                 if (!Set.of("format", "version", "title", "summary", "memory", "messages").contains(key)) {
                     throw new IllegalArgumentException("Unsupported JSON field: " + key);
@@ -52,7 +52,6 @@ public final class MemoryImportParser {
             if (object.has("messages") && !object.get("messages").isJsonArray()) throw new IllegalArgumentException("messages must be an array");
             messages = object.has("messages") ? object.getAsJsonArray("messages") : new JsonArray();
         } else throw new IllegalArgumentException("Expected memory object or message array");
-        if (messages.size() > ImportedMemory.MAX_MESSAGES) throw new IllegalArgumentException("Too many messages");
         List<ImportedMemory.Message> history = new ArrayList<>();
         for (JsonElement element : messages) {
             if (!element.isJsonObject()) throw new IllegalArgumentException("Message must be an object");
@@ -61,6 +60,37 @@ public final class MemoryImportParser {
             history.add(new ImportedMemory.Message(string(message, "role"), string(message, "content")));
         }
         return new ImportedMemory(title, notes, history);
+    }
+
+    private static ImportedMemory parseConversationStore(JsonObject object, String suggestedTitle) {
+        JsonObject players = object.getAsJsonObject("players");
+        if (players.size() != 1) throw new IllegalArgumentException("A storage file must contain exactly one player; export the desired conversation first");
+        JsonObject player = players.asMap().values().iterator().next().getAsJsonObject();
+        JsonArray conversations = player.getAsJsonArray("conversations");
+        String activeId = string(player, "activeConversationId");
+        JsonObject active = null;
+        for (JsonElement value : conversations) {
+            JsonObject conversation = value.getAsJsonObject();
+            if (activeId.equals(string(conversation, "id"))) { active = conversation; break; }
+        }
+        if (active == null) throw new IllegalArgumentException("Active conversation is not present in the storage file");
+        String title = active.has("title") ? string(active, "title") : suggestedTitle;
+        String notes = active.has("summary") && !active.get("summary").isJsonNull() ? string(active, "summary") : "";
+        List<ImportedMemory.Message> history = new ArrayList<>();
+        if (active.has("importedMemory") && !active.get("importedMemory").isJsonNull()) {
+            JsonObject imported = active.getAsJsonObject("importedMemory");
+            if (imported.has("notes")) notes += (notes.isEmpty() ? "" : "\n\n") + string(imported, "notes");
+            readStoredMessages(imported.getAsJsonArray("messages"), history);
+        }
+        readStoredMessages(active.getAsJsonArray("messages"), history);
+        return new ImportedMemory(title, notes, history);
+    }
+
+    private static void readStoredMessages(JsonArray messages, List<ImportedMemory.Message> history) {
+        for (JsonElement value : messages) {
+            JsonObject message = value.getAsJsonObject();
+            history.add(new ImportedMemory.Message(string(message, "role"), string(message, "content")));
+        }
     }
 
     private static String string(JsonObject object, String key) {

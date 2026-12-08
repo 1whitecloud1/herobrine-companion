@@ -374,6 +374,7 @@ public class ClientChatHandler {
     // 当玩家退出当前存档或断开服务器时，重置聊天状态并保存会话；不要清空已存档的聊天记录
     @SubscribeEvent
     public static void onPlayerLogOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        AIService.cancelConversationRequests();
         // 使用我们刚写的新方法，彻底重置聊天状态和 API 开启状态
         ClientHooks.resetAll();
         // 仅清理运行期记忆上下文，不删除已落盘的会话消息

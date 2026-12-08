@@ -42,6 +42,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SOUL_BOUND_PACT.get());
                         output.accept(ModItems.TRANSCENDENCE_PERMIT.get());
                         output.accept(ModItems.POEM_OF_THE_END.get());
+                    output.accept(ModItems.ECHO_BOW.get());
                         output.accept(ModItems.SOURCE_FLOW.get());
                         output.accept(ModItems.LORE_HANDBOOK.get());
                 output.accept(ModItems.BIRTHDAY_CAKE.get());

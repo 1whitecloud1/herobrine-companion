@@ -5,57 +5,63 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
 import javax.annotation.Nullable;
 
 /**
- * Herobrine 界面统一视觉规范（以 {@link HeroScreen} 为准）。
+ * Herobrine 界面统一视觉规范（Neo-Constructivist 新构成主义，以 {@link HeroScreen} 配色体系为准）。
  *
- * <p>面板底色 / 侧栏色 / 边框 / 文字色 / 标题强调条这些常量原先分散在各个页面里，
- * 各写一套近似值（0xFF2B2B2B、0xFF3C3F41 反复硬编码），改一处就要全工程搜替换。
- * 这里集中成唯一来源，新页面只要调用 {@link #panel} / {@link #titleBar} / {@link #section}
- * 就自动与 HeroScreen 长得一样。</p>
- *
- * <p>只做绘制与配色，不持有页面状态：所有方法都是无状态的静态工具。</p>
+ * <p>主界面的 3D 透视歪斜仅保留给首页入口；其余功能性页面严格采用冷静、清晰、高可读性的 2D 几何排版，
+ * 通过深海黑曜石底色、克莱因蓝结构立柱、混凝土白分割线与冰青标签统一视觉，同时提供无状态绘制原语
+ * 与脱钩自 {@link HeroScreen} 的 {@link HeroButton} 工厂。</p>
  */
 public final class HeroTheme {
 
-    // ---- 基础配色（与 HeroScreen 完全一致）----
-    /** 主内容区底色。 */
-    public static final int BG_MAIN = 0xFF2B2B2B;
+    // ---- Neo-Constructivist 核心色板 ----
+    /** 主内容区底色（深渊黑曜石蓝）。 */
+    public static final int BG_MAIN = 0xFF060B18;
     /** 主内容区底色（半透明，用于看得见世界背景的浮层面板）。 */
-    public static final int BG_MAIN_TRANSLUCENT = 0xEE2B2B2B;
-    /** 侧栏 / 顶栏 / 底栏底色。 */
-    public static final int BG_SIDE = 0xFF3C3F41;
-    /** 面板外框。 */
-    public static final int BORDER = 0xFF555555;
-    /** 正文文字。 */
-    public static final int TEXT = 0xFFA9B7C6;
-    /** 字段名（橙）。 */
-    public static final int LABEL = 0xFFCC7832;
-    /** 次级字段名（紫）。 */
-    public static final int VALUE = 0xFF9876AA;
-    /** 字段值 / 提示（绿）。 */
-    public static final int INFO = 0xFF6A8759;
-    /** 标题栏强调条（蓝）。 */
-    public static final int ACCENT = 0xFF4A88C7;
-    /** 内嵌深色块（编辑区 / 列表底）。 */
-    public static final int SUNKEN = 0xFF1E1E1E;
-    /** 悬停高亮。 */
-    public static final int HOVER = 0xFF4C5052;
-    /** 警告红。 */
-    public static final int WARN = 0xFFFF8080;
-    /** 成功绿。 */
-    public static final int GOOD = 0xFF55FF55;
-    /** 不可用 / 占位灰。 */
-    public static final int DISABLED = 0xFF808080;
-    /** 输入框聚焦边框（与 MultilineTextEditor 的聚焦色一致）。 */
-    public static final int FOCUS = 0xFF6A9FB5;
-    /** 二次确认弹窗的世界压暗遮罩。 */
-    public static final int DIM = 0xB0000000;
+    public static final int BG_MAIN_TRANSLUCENT = 0xEA060B18;
+    /** 侧栏 / 顶栏 / 底栏 / 控件常态底色（深石板藏青）。 */
+    public static final int BG_SIDE = 0xFF0C152B;
+    /** 面板与控件默认钢蓝描边。 */
+    public static final int BORDER = 0xFF233F78;
+    /** 悬停 / 激活态亮克莱因蓝描边。 */
+    public static final int BORDER_BRIGHT = 0xFF3E72FF;
+    /** 正文文字（冷混凝土灰白）。 */
+    public static final int TEXT = 0xFFDCE6F7;
+    /** 高亮标题 / 悬停文字（纯混凝土白）。 */
+    public static final int TEXT_BRIGHT = 0xFFF2F6FF;
+    /** 字段名 / 小节标题（冰青）。 */
+    public static final int LABEL = 0xFF70D8FF;
+    /** 次级字段名 / 辅助数据（浅克莱因紫蓝）。 */
+    public static final int VALUE = 0xFF8AAEFF;
+    /** 字段值 / 状态提示（赛博翡翠绿）。 */
+    public static final int INFO = 0xFF4AE29A;
+    /** 构成主义结构主强调色（国际克莱因蓝）。 */
+    public static final int ACCENT = 0xFF1448FF;
+    /** 高亮克莱因蓝（分割条 / 激活边）。 */
+    public static final int ACCENT_BRIGHT = 0xFF3E72FF;
+    /** 内嵌深色块（编辑区 / 列表底 / 槽位底）。 */
+    public static final int SUNKEN = 0xFF030712;
+    /** 悬停高亮底色。 */
+    public static final int HOVER = 0xFF13244A;
+    /** 选中行 / 当前开关激活底色。 */
+    public static final int SELECTED = 0xFF1A3778;
+    /** 警告 / 危险操作（构成主义猩红）。 */
+    public static final int WARN = 0xFFFF4658;
+    /** 成功 / 在线绿（赛博翡翠绿）。 */
+    public static final int GOOD = 0xFF4AE29A;
+    /** 警戒 / 关键令牌金。 */
+    public static final int CAUTION = 0xFFFFD84A;
+    /** 不可用 / 占位冷灰蓝。 */
+    public static final int DISABLED = 0xFF566B96;
+    /** 输入框聚焦边框（冰青锐边）。 */
+    public static final int FOCUS = 0xFF70D8FF;
+    /** 二次确认与模态弹窗的世界压暗遮罩。 */
+    public static final int DIM = 0xC003060E;
 
     /** 顶部标题栏高度（HeroScreen 的 topBarHeight）。 */
     public static final int TITLE_BAR_HEIGHT = 25;
@@ -162,27 +168,53 @@ public final class HeroTheme {
         graphics.fill(frame.left() + 1, frame.top() + TITLE_BAR_HEIGHT, dividerRight, frame.top() + TITLE_BAR_HEIGHT + 1, BORDER);
         graphics.fill(frame.left() + 1, frame.top() + frame.height() - FOOTER_HEIGHT - 1,
                 dividerRight, frame.top() + frame.height() - FOOTER_HEIGHT, BORDER);
-        // 标题栏左侧蓝色强调条
+        // 构成主义结构：左侧克莱因竖柱 + 顶部白蓝分段强调条 + 右端冰青基准点
+        graphics.fill(frame.left() + 1, frame.top() + 1, frame.left() + 4, frame.top() + TITLE_BAR_HEIGHT, ACCENT);
         int accentWidth = Math.min(TITLE_ACCENT_WIDTH, Math.max(60, frame.width() - 20));
-        graphics.fill(frame.left() + 1, frame.top() + 1, frame.left() + 1 + accentWidth, frame.top() + 3, ACCENT);
+        int whiteWidth = Math.min(28, accentWidth / 4);
+        graphics.fill(frame.left() + 1, frame.top() + 1, frame.left() + 1 + whiteWidth, frame.top() + 3, TEXT_BRIGHT);
+        graphics.fill(frame.left() + 1 + whiteWidth, frame.top() + 1, frame.left() + 1 + accentWidth, frame.top() + 3, ACCENT_BRIGHT);
+        if (frame.width() > 24) {
+            graphics.fill(frame.left() + frame.width() - 6, frame.top() + 11, frame.left() + frame.width() - 3, frame.top() + 14, LABEL);
+        }
         // 标题
         if (title != null) {
-            graphics.drawString(font, title, frame.left() + 8, frame.top() + 8, TEXT, false);
+            graphics.drawString(font, title, frame.left() + 9, frame.top() + 8, TEXT_BRIGHT, false);
         }
     }
 
     /**
-     * 绘制「扁平面板」：只有底色 + 外框，没有标题栏/底栏/强调条。
-     *
-     * <p>项目里有 19 处界面是这种形态（crosschat 三屏、对话管理、LLM 各设置页、
-     * 英雄交互弹窗、三个确认弹窗、厨具选择屏……），原先各自写
-     * {@code fill(...) + renderOutline(...)} 两行。</p>
+     * 绘制「扁平面板」：深渊黑曜石底色 + 钢蓝描边 + 轻量化构成主义角标。
      *
      * @param background 底色（需要半透明时传 {@link #BG_MAIN_TRANSLUCENT}）
      */
     public static void plainPanel(GuiGraphics graphics, int left, int top, int width, int height, int background) {
         graphics.fill(left, top, left + width, top + height, background);
         graphics.renderOutline(left, top, width, height, BORDER);
+        if (width > 12 && height > 8) {
+            int pylonHeight = Math.min(height - 2, 22);
+            graphics.fill(left + 1, top + 1, left + 3, top + 1 + pylonHeight, ACCENT);
+            int topRule = Math.min(width - 2, Math.max(24, width / 3));
+            int whiteSeg = Math.min(12, topRule / 3);
+            graphics.fill(left + 1, top + 1, left + 1 + whiteSeg, top + 2, TEXT_BRIGHT);
+            graphics.fill(left + 1 + whiteSeg, top + 1, left + 1 + topRule, top + 2, ACCENT_BRIGHT);
+        }
+    }
+
+    /**
+     * 警示类确认弹窗面板（猩红描边 + 猩红左侧结构竖柱）。
+     */
+    public static void alertPanel(GuiGraphics graphics, int left, int top, int width, int height, int background) {
+        graphics.fill(left, top, left + width, top + height, background);
+        graphics.renderOutline(left, top, width, height, WARN);
+        if (width > 12 && height > 8) {
+            int pylonHeight = Math.min(height - 2, 26);
+            graphics.fill(left + 1, top + 1, left + 4, top + 1 + pylonHeight, WARN);
+            int topRule = Math.min(width - 2, Math.max(28, width / 3));
+            int whiteSeg = Math.min(14, topRule / 3);
+            graphics.fill(left + 1, top + 1, left + 1 + whiteSeg, top + 2, TEXT_BRIGHT);
+            graphics.fill(left + 1 + whiteSeg, top + 1, left + 1 + topRule, top + 2, WARN);
+        }
     }
 
     /** 扁平面板，使用标准不透明底色。 */
@@ -204,17 +236,19 @@ public final class HeroTheme {
             graphics.drawCenteredString(font, title, left + width / 2, top + 12, LABEL);
         }
     }
-    /** 表单字段名（HeroScreen 的橙色标签）。 */
+
+    /** 表单字段名（冰青标签）。 */
     public static void fieldLabel(GuiGraphics graphics, Font font, int x, int y, Component label) {
         graphics.drawString(font, label, x, y, LABEL, false);
     }
 
-    /**
-     * 深色内嵌区块（编辑区 / 列表容器）。
-     *
-     * <p>注意：HeroScreen 风格里深色块只出现在侧栏信息框，因此这里不带外描边，
-     * 由调用方按需再描一次 {@link #BORDER}。</p>
-     */
+    /** 小节标题 + 细底分割线（适合功能面板分段）。 */
+    public static void sectionHeader(GuiGraphics graphics, Font font, int x, int y, int width, Component title) {
+        graphics.drawString(font, title, x, y, LABEL, false);
+        divider(graphics, x, x + width, y + 11);
+    }
+
+    /** 深色内嵌区块（编辑区 / 列表容器 / 预览舞台）。 */
     public static void sunken(GuiGraphics graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, SUNKEN);
     }
@@ -224,31 +258,34 @@ public final class HeroTheme {
         graphics.fill(x1, y, x2, y + 1, BORDER);
     }
 
+    /** 控件物品/皮肤预览槽位（深底 + 选中/悬停构筑框 + 右上角像素刻度）。 */
+    public static void drawSlot(GuiGraphics graphics, int x, int y, int size, boolean selected, boolean hovered) {
+        int bg = selected ? SELECTED : (hovered ? HOVER : SUNKEN);
+        int border = selected ? LABEL : (hovered ? BORDER_BRIGHT : BORDER);
+        graphics.fill(x, y, x + size, y + size, bg);
+        graphics.renderOutline(x, y, size, size, border);
+        if (selected) {
+            graphics.fill(x + 1, y + 1, x + 3, y + size - 1, ACCENT_BRIGHT);
+        }
+    }
+
     /**
      * 输入框的主题描边。
      *
-     * <p>配合 {@code EditBox} 自带的 1px 外圈边使用：原版在 {@code (x-1, y-1)} 处按
-     * {@code width+2 × height+2} 描边，这里用同一几何换色，等于把原版描边替换成主题色，
-     * 从而既保留原版的垂直居中排版，又拿到统一外观。</p>
+     * <p>保留 EditBox 原版 {@code bordered=true} 的垂直居中排版，并在外部覆写主题钢蓝/冰青边框。</p>
      */
     public static void outlineInput(GuiGraphics graphics, int x, int y, int width, int height,
                                     boolean focused, boolean editable) {
         int border = focused && editable ? FOCUS : BORDER;
-        // 原版描边是 (x-1,y-1) 起、size+2，覆盖它需要同样的外扩一圈。
         graphics.renderOutline(x - 1, y - 1, width + 2, height + 2, border);
-        // 描边外侧再补一层面板底色，压掉原版黑框可能露出的 1px 残边。
         graphics.renderOutline(x - 2, y - 2, width + 4, height + 4, BG_MAIN);
+        if (focused && editable && height > 2) {
+            graphics.fill(x - 1, y - 1, x + 1, y + height + 1, ACCENT_BRIGHT);
+        }
     }
 
     /**
      * 把已排队的批次立刻提交。
-     *
-     * <p>1.20.1 的 {@code GuiGraphics} 会把文字攒进 {@code Font} 批次、实心块攒进 {@code gui()}
-     * 批次延迟提交。两条队列不完全等价于调用顺序，单纯"后画一个 fill"不保证盖住先前排队的文字。</p>
-     *
-     * <p>注意 flush 只是必要条件、不是充分条件：{@code EditBox} 等控件仍可能以别的批次顺序
-     * 把文字排到浮层之上。要彻底避免穿透，调用方应在浮层打开时把被覆盖的控件
-     * {@code visible = false}（见 {@code ApiKeyInputScreen#syncOverlayOcclusion}）。</p>
      */
     public static void flush(GuiGraphics graphics) {
         graphics.flush();
@@ -256,54 +293,137 @@ public final class HeroTheme {
     }
 
     /**
-     * 统一的"下拉/浮层"外框：先 flush 旧批次，再铺不透明底 + 描边。
-     *
-     * <p>配合"隐藏被覆盖控件"使用：flush 负责把已有内容落到帧缓冲，
-     * 隐藏控件负责让不该出现的文字根本不排队。</p>
+     * 统一的"下拉/浮层"外框：先 flush 旧批次，再铺不透明深底 + 克莱因描边。
      */
     public static void overlay(GuiGraphics graphics, int x, int y, int width, int height) {
         flush(graphics);
         graphics.fill(x, y, x + width, y + height, SUNKEN);
-        graphics.renderOutline(x, y, width, height, BORDER);
+        graphics.renderOutline(x, y, width, height, BORDER_BRIGHT);
     }
 
-    /** 浮层里一行的高亮底色。 */
+    /** 浮层里一行的高亮底色与左侧构成主义竖条。 */
     public static void overlayRow(GuiGraphics graphics, int x, int y, int width, int height,
                                   boolean selected, boolean hovered) {
         if (selected) {
-            graphics.fill(x, y, x + width, y + height, 0xFF3A5A3C);
+            graphics.fill(x, y, x + width, y + height, SELECTED);
+            graphics.fill(x, y, x + 2, y + height, LABEL);
         } else if (hovered) {
             graphics.fill(x, y, x + width, y + height, HOVER);
+            graphics.fill(x, y, x + 2, y + height, ACCENT_BRIGHT);
         }
     }
 
     /**
-     * 竖滚动条（HeroScreen 系列页面统一样式）。
-     *
-     * @param trackX  轨道左边界
-     * @param trackY  轨道上边界
-     * @param trackHeight 轨道高度
-     * @param thumbY  滑块上边界（-1 表示不显示）
-     * @param thumbHeight 滑块高度
-     */
-    /**
-     * 竖滚动条（HeroScreen 系列页面统一样式）。
-     *
-     * <p>只负责"画"，不含交互。需要拖拽/命中测试的页面请直接用 {@link HeroScrollbar}
-     * （它把同一套换算与绘制封装在一起）。</p>
-     *
-     * @param trackX  轨道左边界
-     * @param trackY  轨道上边界
-     * @param trackHeight 轨道高度
-     * @param thumbY  滑块上边界（-1 表示不显示）
-     * @param thumbHeight 滑块高度
+     * 竖滚动条（Neo-Constructivist 统一样式）。
      */
     public static void scrollbar(GuiGraphics graphics, int trackX, int trackY, int trackHeight,
                                  int thumbY, int thumbHeight, boolean active) {
-        graphics.fill(trackX, trackY, trackX + HeroScrollbar.DEFAULT_WIDTH, trackY + trackHeight, 0xFF333333);
+        graphics.fill(trackX, trackY, trackX + HeroScrollbar.DEFAULT_WIDTH, trackY + trackHeight, SUNKEN);
         if (thumbY >= 0) {
             graphics.fill(trackX, thumbY, trackX + HeroScrollbar.DEFAULT_WIDTH, thumbY + thumbHeight,
-                    active ? 0xFFE0E0E0 : 0xFF8A8A8A);
+                    active ? LABEL : VALUE);
+        }
+    }
+
+    // ---- 按钮与滑块无状态绘制原语（低耦合：各屏幕无需引用 HeroScreen） ----
+
+    /** 绘制标准 2D 新构成主义按钮。 */
+    public static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                  Component message, boolean hovered, boolean active, boolean selected) {
+        drawButton(graphics, font, x, y, width, height, message, hovered, active, selected, false);
+    }
+
+    /** 绘制标准 / 危险操作按钮（危险按钮使用猩红结构竖柱）。 */
+    public static void drawButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                  Component message, boolean hovered, boolean active, boolean selected, boolean danger) {
+        int bg = !active ? SUNKEN : (selected ? SELECTED : (hovered ? HOVER : BG_SIDE));
+        int border = !active ? BORDER : (danger && hovered ? WARN : ((hovered || selected) ? BORDER_BRIGHT : BORDER));
+        graphics.fill(x, y, x + width, y + height, bg);
+        graphics.renderOutline(x, y, width, height, border);
+        if (width > 6 && height > 4) {
+            int pylonWidth = selected ? 3 : 2;
+            int pylonColor = !active ? BORDER : (danger ? WARN : ((selected || hovered) ? LABEL : ACCENT));
+            graphics.fill(x + 1, y + 1, x + 1 + pylonWidth, y + height - 1, pylonColor);
+        }
+        if (active && (hovered || selected) && width > 14 && height > 4) {
+            graphics.fill(x + width - 7, y + 1, x + width - 1, y + 2, danger ? WARN : TEXT_BRIGHT);
+        }
+        int textColor = !active ? DISABLED : ((hovered || selected) ? TEXT_BRIGHT : TEXT);
+        graphics.drawCenteredString(font, message, x + width / 2, y + (height - 8) / 2, textColor);
+    }
+
+    /** 绘制自定义横滑块（替代原版灰色滑块材质）。 */
+    public static void drawSlider(GuiGraphics graphics, Font font, int x, int y, int width, int height,
+                                  Component message, double ratio, boolean hovered, boolean active) {
+        double clamped = Math.max(0.0, Math.min(1.0, ratio));
+        int bg = active ? BG_SIDE : SUNKEN;
+        int border = active && hovered ? BORDER_BRIGHT : BORDER;
+        graphics.fill(x, y, x + width, y + height, bg);
+        graphics.renderOutline(x, y, width, height, border);
+        int innerWidth = Math.max(0, width - 2);
+        int fillWidth = (int) Math.round(innerWidth * clamped);
+        if (fillWidth > 0 && height > 2) {
+            graphics.fill(x + 1, y + 1, x + 1 + fillWidth, y + height - 1, hovered ? SELECTED : ACCENT);
+        }
+        if (width > 6 && height > 4) {
+            int thumbCenter = x + 2 + (int) Math.round(Math.max(0, width - 5) * clamped);
+            int thumbColor = !active ? DISABLED : (hovered ? TEXT_BRIGHT : LABEL);
+            graphics.fill(thumbCenter - 1, y + 1, thumbCenter + 2, y + height - 1, thumbColor);
+        }
+        int textColor = !active ? DISABLED : (hovered ? TEXT_BRIGHT : TEXT);
+        graphics.drawCenteredString(font, message, x + width / 2, y + (height - 8) / 2, textColor);
+    }
+
+    /** 创建与 HeroScreen 解耦的主题按钮。 */
+    public static HeroButton button(int x, int y, int width, int height, Component message, Button.OnPress onPress) {
+        return new HeroButton(x, y, width, height, message, onPress, null);
+    }
+
+    /** 创建带悬浮提示的主题按钮。 */
+    public static HeroButton button(int x, int y, int width, int height, Component message, Button.OnPress onPress,
+                                    @Nullable Tooltip tooltip) {
+        return new HeroButton(x, y, width, height, message, onPress, tooltip);
+    }
+
+    /** 创建危险操作主题按钮（如重置 / 断开 / 删除）。 */
+    public static HeroButton dangerButton(int x, int y, int width, int height, Component message, Button.OnPress onPress) {
+        HeroButton btn = new HeroButton(x, y, width, height, message, onPress, null);
+        btn.setDanger(true);
+        return btn;
+    }
+
+    /** 2D 新构成主义标准按钮控件，与 {@link HeroScreen} 解耦。 */
+    public static class HeroButton extends Button {
+        private boolean selected;
+        private boolean danger;
+
+        public HeroButton(int x, int y, int width, int height, Component message, OnPress onPress,
+                          @Nullable Tooltip tooltip) {
+            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+            if (tooltip != null) {
+                this.setTooltip(tooltip);
+            }
+        }
+
+        public HeroButton setSelected(boolean selected) {
+            this.selected = selected;
+            return this;
+        }
+
+        public boolean isSelected() {
+            return this.selected;
+        }
+
+        public HeroButton setDanger(boolean danger) {
+            this.danger = danger;
+            return this;
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+            drawButton(guiGraphics, Minecraft.getInstance().font,
+                    this.getX(), this.getY(), this.width, this.height,
+                    this.getMessage(), this.isHoveredOrFocused(), this.active, this.selected, this.danger);
         }
     }
 

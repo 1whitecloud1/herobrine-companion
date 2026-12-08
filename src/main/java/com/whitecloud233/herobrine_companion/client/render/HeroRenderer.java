@@ -7,6 +7,7 @@ import com.whitecloud233.herobrine_companion.fight.HeroAfterimage;
 import com.mojang.logging.LogUtils;
 import com.whitecloud233.herobrine_companion.HerobrineCompanion;
 import com.whitecloud233.herobrine_companion.client.model.HeroModel;
+import com.whitecloud233.herobrine_companion.client.desktop.render.DesktopAvatarRenderContext;
 import com.whitecloud233.herobrine_companion.api.compat.HeroAccessoriesClientCompat;
 import com.whitecloud233.herobrine_companion.api.compat.HeroAccessoriesCompat;
 import com.whitecloud233.herobrine_companion.api.compat.HeroSimpleHatsCompat;
@@ -143,6 +144,11 @@ public class HeroRenderer extends LivingEntityRenderer<HeroEntity, PlayerModel<H
 
     @Override
     public ResourceLocation getTextureLocation(HeroEntity entity) {
+        return resolveSkinTexture(entity);
+    }
+
+    public static ResourceLocation resolveSkinTexture(HeroEntity entity) {
+        if (DesktopAvatarRenderContext.isRendering(entity)) return DesktopAvatarRenderContext.skin();
         if (entity.level().dimension() == ModStructures.END_RING_DIMENSION_KEY) return HEROBRINE_TEXTURE;
         int variant = entity.getSkinVariant();
         if (variant == HeroEntity.SKIN_HEROBRINE) return HEROBRINE_TEXTURE;
@@ -165,6 +171,7 @@ public class HeroRenderer extends LivingEntityRenderer<HeroEntity, PlayerModel<H
      * 自定义皮肤未检出白色眼睛时返回 {@code null}(不渲染发光)。
      */
     public static ResourceLocation getEyesTexture(HeroEntity entity) {
+        if (DesktopAvatarRenderContext.isRendering(entity)) return DesktopAvatarRenderContext.eyes();
         if (entity.level().dimension() == ModStructures.END_RING_DIMENSION_KEY) return DEFAULT_EYES;
         int variant = entity.getSkinVariant();
         if (variant == HeroEntity.SKIN_CUSTOM) {
@@ -296,6 +303,11 @@ public class HeroRenderer extends LivingEntityRenderer<HeroEntity, PlayerModel<H
 
     @Override
     public void render(HeroEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (DesktopAvatarRenderContext.isRendering(entity)) {
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            return;
+        }
+        if (com.whitecloud233.herobrine_companion.client.desktop.DesktopPetController.get().hidesWorldHero(entity.getUUID())) return;
 
         float floatAmount = entity.getFloatingAmount(partialTicks);
         if (floatAmount > 0.01f) {
@@ -386,6 +398,7 @@ public class HeroRenderer extends LivingEntityRenderer<HeroEntity, PlayerModel<H
 
     @Override
     protected void renderNameTag(HeroEntity entity, Component displayName, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick) {
+        if (DesktopAvatarRenderContext.isRendering(entity)) return;
         // [原版命名牌代码保持不变] —— 用红色绘制 Herobrine 名牌，与普通生物区分。
         double d0 = this.entityRenderDispatcher.distanceToSqr(entity);
         if (d0 <= 4096.0D) {
