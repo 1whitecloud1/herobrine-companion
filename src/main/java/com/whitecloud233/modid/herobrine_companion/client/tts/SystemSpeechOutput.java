@@ -30,6 +30,8 @@ public final class SystemSpeechOutput implements SpeechOutput {
     private static final int BASE_WORDS_PER_MINUTE = 175;
 
     private final AtomicReference<Process> activeProcess = new AtomicReference<>();
+    private final Object processLock = new Object();
+    private long generation;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "herobrine-tts-system");
         thread.setDaemon(true);
@@ -38,15 +40,23 @@ public final class SystemSpeechOutput implements SpeechOutput {
 
     @Override
     public CompletableFuture<Void> speak(String text, TtsOptions options) {
+        return speak(text, options, () -> true);
+    }
+
+    @Override
+    public CompletableFuture<Void> speak(String text, TtsOptions options, java.util.function.BooleanSupplier allowed) {
         if (!isAvailable()) {
             return CompletableFuture.failedFuture(new IllegalStateException("no system speech engine on this platform"));
         }
-        return CompletableFuture.runAsync(() -> runBlocking(text, options), this.executor);
+        long ticket;
+        synchronized (processLock) { ticket = generation; }
+        return CompletableFuture.runAsync(() -> runBlocking(text, options, ticket, allowed), this.executor);
     }
 
     @Override
     public void stop() {
-        Process process = this.activeProcess.getAndSet(null);
+        Process process;
+        synchronized (processLock) { generation++; process = this.activeProcess.getAndSet(null); }
         if (process != null && process.isAlive()) {
             process.destroy();
         }
@@ -62,9 +72,10 @@ public final class SystemSpeechOutput implements SpeechOutput {
         return isWindows() || isMac() || isLinux();
     }
 
-    private void runBlocking(String text, TtsOptions options) {
+    private void runBlocking(String text, TtsOptions options, long ticket, java.util.function.BooleanSupplier allowed) {
         Path workDirectory = null;
         try {
+            synchronized (processLock) { if (ticket != generation || !allowed.getAsBoolean()) return; }
             ProcessBuilder builder;
             if (isWindows()) {
                 workDirectory = Files.createTempDirectory("herobrine_tts");
@@ -75,14 +86,14 @@ public final class SystemSpeechOutput implements SpeechOutput {
             } else if (isMac()) {
                 builder = new ProcessBuilder(buildSayCommand(text, options));
             } else {
-                runLinux(text, options);
+                runLinux(text, options, ticket, allowed);
                 return;
             }
 
             builder.redirectErrorStream(true);
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-            Process process = builder.start();
-            this.activeProcess.set(process);
+            Process process = start(builder, ticket, allowed);
+            if (process == null) return;
             try {
                 int exitCode = process.waitFor();
                 if (exitCode != 0) {
@@ -115,7 +126,7 @@ public final class SystemSpeechOutput implements SpeechOutput {
     }
 
     /** Linux：先试 espeak，缺席再试 spd-say。 */
-    private void runLinux(String text, TtsOptions options) throws InterruptedException {
+    private void runLinux(String text, TtsOptions options, long ticket, java.util.function.BooleanSupplier allowed) throws InterruptedException {
         List<String> espeak = new ArrayList<>();
         espeak.add("espeak");
         if (!options.system().voiceName().isEmpty()) {
@@ -125,7 +136,7 @@ public final class SystemSpeechOutput implements SpeechOutput {
         espeak.add("-s");
         espeak.add(Integer.toString(wordsPerMinute(options.speed())));
         espeak.add(text);
-        if (runCommand(espeak)) {
+        if (runCommand(espeak, ticket, allowed)) {
             return;
         }
 
@@ -135,28 +146,37 @@ public final class SystemSpeechOutput implements SpeechOutput {
         spdSay.add("-r");
         spdSay.add(Integer.toString(ratePercent(options.speed())));
         spdSay.add(text);
-        if (!runCommand(spdSay)) {
+        if (!runCommand(spdSay, ticket, allowed)) {
             throw new IllegalStateException("未找到 espeak 或 spd-say");
         }
     }
 
     /** 执行一条朗读命令；可执行文件不存在时返回 false（不抛异常，便于逐个回退）。 */
-    private boolean runCommand(List<String> command) throws InterruptedException {
+    private boolean runCommand(List<String> command, long ticket, java.util.function.BooleanSupplier allowed) throws InterruptedException {
         Process process;
         try {
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.redirectErrorStream(true);
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-            process = builder.start();
+            process = start(builder, ticket, allowed);
         } catch (IOException missingExecutable) {
             return false;
         }
-        this.activeProcess.set(process);
+        if (process == null) return true;
         try {
             process.waitFor();
             return true;
         } finally {
             this.activeProcess.compareAndSet(process, null);
+        }
+    }
+
+    private Process start(ProcessBuilder builder, long ticket, java.util.function.BooleanSupplier allowed) throws IOException {
+        synchronized (processLock) {
+            if (ticket != generation || !allowed.getAsBoolean()) return null;
+            Process process = builder.start();
+            activeProcess.set(process);
+            return process;
         }
     }
 

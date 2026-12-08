@@ -26,6 +26,9 @@ public final class MemoryArchitectureChecks {
         try (var paths = Files.walk(client.resolve("memory"))) { paths.filter(p -> p.toString().endsWith(".java")).forEach(files::add); }
         files.add(client.resolve("gui/MemoryImportScreen.java"));
         files.add(client.resolve("service/ConversationStore.java"));
+        files.add(client.resolve("service/ConversationData.java"));
+        files.add(client.resolve("service/ConversationPersistence.java"));
+        files.add(client.resolve("service/ConversationJsonCodec.java"));
         files.add(client.resolve("service/AIPromptAssembler.java"));
         var diagnostics = new DiagnosticCollector<JavaFileObject>();
         List<String> failures = new ArrayList<>();
@@ -63,7 +66,9 @@ public final class MemoryArchitectureChecks {
             }
         }
         for (var diagnostic : diagnostics.getDiagnostics()) if (diagnostic.getKind() == Diagnostic.Kind.ERROR) failures.add(diagnostic.toString());
-        if (!calls.contains("ConversationStore.java:ConversationFileWriter.write")) failures.add("Import persistence bypasses atomic writer");
+        if (!calls.contains("ConversationStore.java:this.saveTransactionLocked")) failures.add("Conversation writes do not report transactional failures");
+        if (!calls.contains("ConversationStore.java:this.persistence.save")) failures.add("Conversation business logic bypasses persistence");
+        if (!calls.contains("ConversationPersistence.java:ConversationFileWriter.writeWithBackup")) failures.add("Conversation persistence bypasses durable backup writer");
         if (calls.stream().noneMatch(call -> call.startsWith("AIPromptAssembler.java:") && call.endsWith("ImportedMemoryContext.render"))) failures.add("Imported reference not connected to prompt assembly");
         if (!calls.contains("MemoryImportScreen.java:store.importMemory")) failures.add("Import screen is not connected to storage");
         if (!failures.isEmpty()) throw new AssertionError(String.join("\n", failures));

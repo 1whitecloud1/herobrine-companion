@@ -26,7 +26,8 @@ public record AIChatAttempt(AIRequestContext context, ResolvedTask route, String
         Objects.requireNonNull(tools, "tools");
         prompt = prompt == null ? "" : prompt;
         if (retryCount < 0 || variationRetryCount < 0) throw new IllegalArgumentException("Negative retry count");
-        if (context.crossSessionMode()) tools = ToolPolicy.NONE;
+        if (context.crossSessionMode() || context.surface().readOnly()
+                || context.desktop() != null && context.desktop().presence().outsideGame()) tools = ToolPolicy.NONE;
     }
 
     public static AIChatAttempt initial(AIRequestContext context, ResolvedTask route, String prompt,

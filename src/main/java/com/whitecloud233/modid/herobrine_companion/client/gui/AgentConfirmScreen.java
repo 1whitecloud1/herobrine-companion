@@ -70,18 +70,18 @@ public class AgentConfirmScreen extends HeroConfirmScreen {
         int y = contentTop;
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.herobrine_companion.agent_confirm.tool", this.toolId),
-                contentLeft, y, 0xFFFFCC66, false);
+                contentLeft, y, HeroTheme.CAUTION, false);
         y += this.font.lineHeight + 4;
 
         for (FormattedCharSequence line : this.font.split(this.description, contentWidth)) {
-            guiGraphics.drawString(this.font, line, contentLeft, y, 0xFFCCCCCC, false);
+            guiGraphics.drawString(this.font, line, contentLeft, y, HeroTheme.TEXT, false);
             y += this.font.lineHeight + 1;
         }
         y += 4;
 
         if (!this.args.isEmpty()) {
             guiGraphics.drawString(this.font, Component.translatable("gui.herobrine_companion.agent_confirm.args"),
-                    contentLeft, y, 0xFFAAAAAA, false);
+                    contentLeft, y, HeroTheme.VALUE, false);
             y += this.font.lineHeight + 1;
             int shown = 0;
             for (Map.Entry<String, String> entry : this.args.entrySet()) {
@@ -90,7 +90,7 @@ public class AgentConfirmScreen extends HeroConfirmScreen {
                 }
                 String value = this.font.plainSubstrByWidth(entry.getValue(), contentWidth - 60);
                 guiGraphics.drawString(this.font, Component.literal("  " + entry.getKey() + " = " + value),
-                        contentLeft, y, 0xFF88CCFF, false);
+                        contentLeft, y, HeroTheme.LABEL, false);
                 y += this.font.lineHeight + 1;
             }
         }

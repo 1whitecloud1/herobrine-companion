@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.whitecloud233.modid.herobrine_companion.client.gui.fakecrash.FakeCrashGlslRenderer;
+import com.whitecloud233.modid.herobrine_companion.client.gui.fakecrash.FakeCrashShatterMesh;
 import com.whitecloud233.modid.herobrine_companion.fight.event.ClientCollapseHandler;
 import com.whitecloud233.modid.herobrine_companion.fight.network.CPacketCollapseFinished;
 import com.whitecloud233.modid.herobrine_companion.network.PacketHandler;
@@ -24,7 +26,6 @@ public class FakeCrashScreen extends Screen {
 
     private int ticksOpen = 0;
 
-    // 【新增】：使用动态字符串变量，方便加载翻译键
     private String crashText = "";
     private String meta1 = "";
     private String meta2 = "";
@@ -34,6 +35,9 @@ public class FakeCrashScreen extends Screen {
     private int typeIndex2 = 0;
     private int typeIndex3 = 0;
     private float finalFadeOut = 0.0f;
+
+    private FakeCrashShatterMesh shatterMesh;
+    private FakeCrashGlslRenderer glslRenderer;
 
     private final List<CrackSegment> cracks = new ArrayList<>();
     private final List<GlassShard> shards = new ArrayList<>();
@@ -48,11 +52,10 @@ public class FakeCrashScreen extends Screen {
         }
     }
 
-    // 【核心升级】：玻璃碎片改为极其不规则的尖锐三角形
     private static class GlassShard {
         float x, y, vx, vy;
         float angle, angularVel;
-        float[] ptsX = new float[3]; // 3个顶点组成尖锐的三角形
+        float[] ptsX = new float[3];
         float[] ptsY = new float[3];
         int color;
 
@@ -62,20 +65,19 @@ public class FakeCrashScreen extends Screen {
             this.angle = (float) (Math.random() * Math.PI * 2);
             this.angularVel = (float) ((Math.random() - 0.5) * 0.8);
 
-            // 随机生成三角形的3个顶点，制造长短不一的“刀片状”玻璃渣
             ptsX[0] = 0;
             ptsY[0] = -size;
-            ptsX[1] = -size * (0.2f + (float)Math.random() * 0.8f);
-            ptsY[1] = size * (0.2f + (float)Math.random() * 0.8f);
-            ptsX[2] = size * (0.2f + (float)Math.random() * 0.8f);
-            ptsY[2] = size * (0.2f + (float)Math.random() * 0.8f);
+            ptsX[1] = -size * (0.2f + (float) Math.random() * 0.8f);
+            ptsY[1] = size * (0.2f + (float) Math.random() * 0.8f);
+            ptsX[2] = size * (0.2f + (float) Math.random() * 0.8f);
+            ptsY[2] = size * (0.2f + (float) Math.random() * 0.8f);
         }
 
         void update() {
             this.x += this.vx;
             this.y += this.vy;
-            this.vy += 1.8f;       // 重力加速度
-            this.vx *= 0.95f;      // 空气阻力
+            this.vy += 1.8f;
+            this.vx *= 0.95f;
             this.vy *= 0.98f;
             this.angle += this.angularVel;
         }
@@ -99,15 +101,21 @@ public class FakeCrashScreen extends Screen {
     protected void init() {
         super.init();
 
-        // 【核心新增】：使用翻译键加载文本内容，并直接提取为字符串以便做打字机效果
         crashText = Component.translatable("gui.herobrine_companion.fake_crash.text").getString();
         meta1 = Component.translatable("gui.herobrine_companion.fake_crash.meta1").getString();
         meta2 = Component.translatable("gui.herobrine_companion.fake_crash.meta2").getString();
-        // 传入玩家的名字进行格式化替换
         meta3 = Component.translatable("gui.herobrine_companion.fake_crash.meta3", Minecraft.getInstance().getUser().getName()).getString();
 
+        if (shatterMesh == null) {
+            shatterMesh = FakeCrashShatterMesh.create(new Random().nextLong());
+        }
+        if (glslRenderer == null) {
+            glslRenderer = new FakeCrashGlslRenderer();
+        }
         cracks.clear();
-        shards.clear();
+        if (ticksOpen < 490) {
+            shards.clear();
+        }
     }
 
     private void generateProceduralCracks(int w, int h) {
@@ -124,30 +132,31 @@ public class FakeCrashScreen extends Screen {
 
     private void generateImpactCracks(Random rand, float startX, float startY, int numMainCracks, int startTick, float baseThickness, float maxRadius) {
         class CrackNode {
-            float x, y, angle, thickness, lengthLeft;
-            int tick;
+            final float x, y, angle, thickness, lengthLeft;
+            final int tick;
             CrackNode(float x, float y, float angle, float thickness, float lengthLeft, int tick) {
                 this.x = x; this.y = y; this.angle = angle; this.thickness = thickness; this.lengthLeft = lengthLeft; this.tick = tick;
             }
         }
         List<CrackNode> queue = new ArrayList<>();
 
-        for(int i = 0; i < numMainCracks; i++) {
+        for (int i = 0; i < numMainCracks; i++) {
             float angle = (float) (i * 2 * Math.PI / numMainCracks + (rand.nextFloat() - 0.5) * 0.8);
             queue.add(new CrackNode(startX, startY, angle, baseThickness, maxRadius, startTick));
         }
 
-        for(int i = 0; i < numMainCracks * 4; i++) {
+        for (int i = 0; i < numMainCracks * 4; i++) {
             float r = rand.nextFloat() * 40;
-            float ang = rand.nextFloat() * (float)Math.PI * 2;
-            float fx = startX + (float)Math.cos(ang) * r;
-            float fy = startY + (float)Math.sin(ang) * r;
+            float ang = rand.nextFloat() * (float) Math.PI * 2;
+            float fx = startX + (float) Math.cos(ang) * r;
+            float fy = startY + (float) Math.sin(ang) * r;
             float flen = 5 + rand.nextFloat() * 12;
-            float fang = ang + (float)Math.PI/2 + (rand.nextFloat() - 0.5f);
-            cracks.add(new CrackSegment(fx, fy, fx + (float)Math.cos(fang)*flen, fy + (float)Math.sin(fang)*flen, baseThickness * 0.4f, startTick + rand.nextInt(4)));
+            float fang = ang + (float) Math.PI / 2 + (rand.nextFloat() - 0.5f);
+            cracks.add(new CrackSegment(fx, fy, fx + (float) Math.cos(fang) * flen, fy + (float) Math.sin(fang) * flen,
+                    baseThickness * 0.4f, startTick + rand.nextInt(4)));
         }
 
-        while(!queue.isEmpty()) {
+        while (!queue.isEmpty()) {
             CrackNode node = queue.remove(0);
             if (node.lengthLeft <= 0 || node.thickness < 0.15f) continue;
             if (node.x < -200 || node.x > this.width + 200 || node.y < -200 || node.y > this.height + 200) continue;
@@ -155,8 +164,8 @@ public class FakeCrashScreen extends Screen {
             float segmentLen = 10 + rand.nextFloat() * 40;
             if (segmentLen > node.lengthLeft) segmentLen = node.lengthLeft;
 
-            float nextX = node.x + (float)Math.cos(node.angle) * segmentLen;
-            float nextY = node.y + (float)Math.sin(node.angle) * segmentLen;
+            float nextX = node.x + (float) Math.cos(node.angle) * segmentLen;
+            float nextY = node.y + (float) Math.sin(node.angle) * segmentLen;
 
             cracks.add(new CrackSegment(node.x, node.y, nextX, nextY, node.thickness, node.tick));
             float newAngle = node.angle + (rand.nextFloat() - 0.5f) * 0.5f;
@@ -177,16 +186,12 @@ public class FakeCrashScreen extends Screen {
         int cx = this.width / 2;
         int cy = this.height / 2;
 
-        // 生成 150 块玻璃碎片
         for (int i = 0; i < 150; i++) {
             float angle = rand.nextFloat() * (float) Math.PI * 2;
-            float speed = 15 + rand.nextFloat() * 45; // 增加爆炸初速度
+            float speed = 15 + rand.nextFloat() * 45;
             float vx = (float) Math.cos(angle) * speed;
             float vy = (float) Math.sin(angle) * speed;
-
-            // 【核心修改】：碎片放大了数倍，最小 10，最大达到 45 像素
             float size = 10 + rand.nextFloat() * 35;
-
             int alpha = 100 + rand.nextInt(155);
             int color = (alpha << 24) | (rand.nextBoolean() ? 0xFFFFFF : 0x99AABB);
 
@@ -212,6 +217,9 @@ public class FakeCrashScreen extends Screen {
         if (ticksOpen == 460 && mc.player != null) {
             mc.player.playSound(SoundEvents.GLASS_BREAK, 1.5F, 0.8F);
             mc.player.playSound(SoundEvents.BEACON_ACTIVATE, 1.0F, 1.0F);
+        }
+        if (ticksOpen == 465 && mc.player != null) {
+            mc.player.playSound(SoundEvents.GLASS_BREAK, 1.1F, 1.25F);
         }
 
         if (ticksOpen == 490 && mc.player != null) {
@@ -240,37 +248,57 @@ public class FakeCrashScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        float timeTicks = ticksOpen + partialTick;
+        float smoothFade = timeTicks >= 510.0F ? Math.min(1.0F, (timeTicks - 510.0F) * 0.035F) : 0.0F;
+
+        if (glslRenderer != null && shatterMesh != null && glslRenderer.render(
+                graphics, this.width, this.height, timeTicks, smoothFade,
+                shatterMesh, () -> renderTerminalContent(graphics, 0xFF000000))) {
+            return;
+        }
+
+        renderSoftwareFallback(graphics, smoothFade);
+    }
+
+    private void renderTerminalContent(GuiGraphics graphics, int alphaMask) {
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+        boolean cursorOn = (ticksOpen / 10) % 2 == 0;
+
+        if (ticksOpen < 200) {
+            String line = cursorOn ? crashText + "_" : crashText;
+            graphics.drawString(this.font, line, centerX - this.font.width(crashText) / 2, centerY, alphaMask | 0xFFFFFF, false);
+        } else if (ticksOpen < 560) {
+            if (typeIndex1 > 0) {
+                String t1 = meta1.substring(0, Math.min(typeIndex1, meta1.length()));
+                graphics.drawString(this.font, t1, centerX - this.font.width(meta1) / 2, centerY - 20, alphaMask | 0xFF3333, false);
+            }
+            if (typeIndex2 > 0) {
+                String t2 = meta2.substring(0, Math.min(typeIndex2, meta2.length()));
+                graphics.drawString(this.font, t2, centerX - this.font.width(meta2) / 2, centerY, alphaMask | 0xFF3333, false);
+            }
+            if (typeIndex3 > 0) {
+                String raw3 = meta3.substring(0, Math.min(typeIndex3, meta3.length()));
+                String t3 = cursorOn ? raw3 + "_" : raw3;
+                graphics.drawString(this.font, t3, centerX - this.font.width(meta3) / 2, centerY + 20, alphaMask | 0xAA0000, false);
+            }
+        }
+    }
+
+    private void renderSoftwareFallback(GuiGraphics graphics, float fade) {
         if (cracks.isEmpty() && this.width > 0) generateProceduralCracks(this.width, this.height);
 
-        int bgAlphaVal = (int)((1.0f - finalFadeOut) * 255);
-        int textColorAlpha = (int)((1.0f - finalFadeOut) * 255) << 24;
+        int bgAlphaVal = (int) ((1.0f - fade) * 255);
+        int textColorAlpha = (int) ((1.0f - fade) * 255) << 24;
 
         int bgColor = (bgAlphaVal << 24) | 0x000000;
         graphics.fill(0, 0, this.width, this.height, bgColor);
 
-        int centerX = this.width / 2;
-        int centerY = this.height / 2;
-
-        if (ticksOpen < 200) {
-            graphics.drawString(this.font, crashText, centerX - this.font.width(crashText) / 2, centerY, textColorAlpha | 0xFFFFFF, false);
-        } else if (ticksOpen < 560) {
-            if (typeIndex1 > 0) {
-                String t1 = meta1.substring(0, Math.min(typeIndex1, meta1.length()));
-                graphics.drawString(this.font, t1, centerX - this.font.width(meta1) / 2, centerY - 20, textColorAlpha | 0xFF3333, false);
-            }
-            if (typeIndex2 > 0) {
-                String t2 = meta2.substring(0, Math.min(typeIndex2, meta2.length()));
-                graphics.drawString(this.font, t2, centerX - this.font.width(meta2) / 2, centerY, textColorAlpha | 0xFF3333, false);
-            }
-            if (typeIndex3 > 0) {
-                String t3 = meta3.substring(0, Math.min(typeIndex3, meta3.length()));
-                graphics.drawString(this.font, t3, centerX - this.font.width(meta3) / 2, centerY + 20, textColorAlpha | 0xAA0000, false);
-            }
-        }
+        renderTerminalContent(graphics, textColorAlpha);
 
         if (ticksOpen >= 490 && ticksOpen < 510) {
             float flashFade = 1.0f - ((ticksOpen - 490) / 20.0f);
-            int flashColor = ((int)(0.8f * (1.0f - finalFadeOut) * flashFade * 255) << 24) | 0xFFFFFF;
+            int flashColor = ((int) (0.8f * (1.0f - fade) * flashFade * 255) << 24) | 0xFFFFFF;
             graphics.fill(0, 0, this.width, this.height, flashColor);
         }
 
@@ -278,19 +306,19 @@ public class FakeCrashScreen extends Screen {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
 
-        float currentFadeAlpha = (1.0f - finalFadeOut);
+        float currentFadeAlpha = (1.0f - fade);
 
         for (CrackSegment crack : cracks) {
             if (ticksOpen >= crack.revealTick) {
                 float age = Math.min(30, ticksOpen - crack.revealTick) / 30.0f;
                 float lineAlpha = (0.5f - age * 0.2f) * currentFadeAlpha;
 
-                int alphaBase = (int)(lineAlpha * 255);
-                int shadowAlpha = (int)(alphaBase * 0.4f) << 24;
+                int alphaBase = (int) (lineAlpha * 255);
+                int shadowAlpha = (int) (alphaBase * 0.4f) << 24;
                 drawThickLine(graphics, crack.x1 + 1.5f, crack.y1 + 1.5f, crack.x2 + 1.5f, crack.y2 + 1.5f,
                         crack.thickness * 1.5f, shadowAlpha | 0x112222);
 
-                int midAlpha = (int)(alphaBase * 0.7f) << 24;
+                int midAlpha = (int) (alphaBase * 0.7f) << 24;
                 drawThickLine(graphics, crack.x1, crack.y1, crack.x2, crack.y2,
                         crack.thickness * 1.0f, midAlpha | 0x99AABB);
 
@@ -300,10 +328,10 @@ public class FakeCrashScreen extends Screen {
             }
         }
 
-        // ==========================================
-        // 渲染满天乱飞的不规则尖锐三角形玻璃碎片！
-        // ==========================================
         if (ticksOpen >= 490) {
+            if (shards.isEmpty() && this.width > 0) {
+                generateExplosionShards();
+            }
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             for (GlassShard shard : shards) {
                 graphics.pose().pushPose();
@@ -312,10 +340,9 @@ public class FakeCrashScreen extends Screen {
                 graphics.pose().mulPose(com.mojang.math.Axis.ZP.rotation(shard.angle));
 
                 int originalAlpha = (shard.color >> 24) & 0xFF;
-                int currentAlpha = (int)(originalAlpha * currentFadeAlpha);
+                int currentAlpha = (int) (originalAlpha * currentFadeAlpha);
                 int renderColor = (shard.color & 0x00FFFFFF) | (currentAlpha << 24);
 
-                // 调用底层的底层：绘制尖锐三角形
                 drawShardTriangle(graphics, shard.ptsX, shard.ptsY, renderColor);
 
                 graphics.pose().popPose();
@@ -326,7 +353,6 @@ public class FakeCrashScreen extends Screen {
         RenderSystem.disableBlend();
     }
 
-    // 【全新渲染方法】：绘制尖锐的不规则三角形
     private void drawShardTriangle(GuiGraphics graphics, float[] ptsX, float[] ptsY, int color) {
         Matrix4f pose = graphics.pose().last().pose();
         float a = (color >> 24 & 255) / 255.0F;
@@ -336,7 +362,6 @@ public class FakeCrashScreen extends Screen {
 
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder bufferbuilder = tesselator.getBuilder();
-        // 使用 TRIANGLES 模式绘制真正的锐角多边形
         bufferbuilder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i < 3; i++) {
@@ -371,6 +396,15 @@ public class FakeCrashScreen extends Screen {
         graphics.fill(fillMinX, fillMinY, fillMaxX, fillMaxY, color);
 
         graphics.pose().popPose();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (glslRenderer != null) {
+            glslRenderer.close();
+            glslRenderer = null;
+        }
     }
 
     @Override

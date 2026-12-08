@@ -1,6 +1,7 @@
 package com.whitecloud233.modid.herobrine_companion.client.gui;
 
 import com.whitecloud233.modid.herobrine_companion.client.memory.ImportedMemory;
+import com.whitecloud233.modid.herobrine_companion.client.memory.MemoryDocumentPreview;
 import com.whitecloud233.modid.herobrine_companion.client.memory.MemoryImportService;
 import com.whitecloud233.modid.herobrine_companion.client.service.ConversationStore;
 import com.whitecloud233.modid.herobrine_companion.config.MultilineTextEditor;
@@ -43,6 +44,7 @@ public final class MemoryImportScreen extends HeroPanelScreen {
     private Button loadButton;
     private Button status;
     private ImportedMemory prepared;
+    private boolean filePreview;
     private String draft = "";
     private String draftTitle = "";
     private String draftPath = "";
@@ -107,7 +109,7 @@ public final class MemoryImportScreen extends HeroPanelScreen {
         int editorHeight = Math.max(36, statusY - 6 - editorTop);
         this.editor = this.addRenderableWidget(new MultilineTextEditor(this.font, left, editorTop, width, editorHeight,
                 Component.translatable(KEY + "paste")));
-        this.editor.setMaxLength(ImportedMemory.MAX_CHARACTERS + 1);
+        this.editor.setMaxLength(filePreview ? MemoryDocumentPreview.CHARACTERS : Integer.MAX_VALUE);
         this.editor.setValue(this.draft);
         this.editor.setResponder(value -> {
             this.draft = value;
@@ -125,11 +127,13 @@ public final class MemoryImportScreen extends HeroPanelScreen {
         int half = (width - 4) / 2;
         this.previewButton = this.addRenderableWidget(new HeroScreen.ThemedButton(
                 left, actionRowY, half, BUTTON_HEIGHT,
-                Component.translatable(KEY + "preview"), button -> this.previewPaste(), null));
+                Component.translatable(KEY + "preview"), button -> {
+                    if (filePreview) this.editPaste(); else this.previewPaste();
+                }, null));
         this.importButton = this.addRenderableWidget(new HeroScreen.ThemedButton(
                 left + half + 4, actionRowY, half, BUTTON_HEIGHT,
                 Component.translatable(KEY + "commit"), button -> this.commit(), null));
-        this.refreshControls();
+        if (this.prepared != null) this.showPreview(); else this.refreshControls();
     }
 
     private void choose() {
@@ -181,7 +185,9 @@ public final class MemoryImportScreen extends HeroPanelScreen {
             ImportedMemory memory = document.memory();
             this.draftTitle = memory.title();
             this.titleInput.setValue(this.draftTitle);
-            this.editor.setValue(document.source());
+            this.filePreview = true;
+            this.editor.setMaxLength(MemoryDocumentPreview.CHARACTERS);
+            this.editor.setValue(MemoryDocumentPreview.excerpt(document.source()));
             this.prepared = memory;
             this.showPreview();
         }));
@@ -199,8 +205,16 @@ public final class MemoryImportScreen extends HeroPanelScreen {
         }
     }
 
+    private void editPaste() {
+        this.filePreview = false;
+        this.editor.setMaxLength(Integer.MAX_VALUE);
+        this.editor.setValue("");
+        this.invalidatePreview();
+    }
+
     private void showPreview() {
-        this.setStatus(Component.translatable(KEY + "ready", this.prepared.messages().size(), this.prepared.characters()));
+        this.setStatus(Component.translatable(KEY + (filePreview ? "file_ready" : "ready"),
+                this.prepared.messages().size(), this.prepared.characters()));
         this.refreshControls();
     }
 
@@ -214,7 +228,6 @@ public final class MemoryImportScreen extends HeroPanelScreen {
             ImportedMemory memory = new ImportedMemory(
                     this.titleInput.getValue().isBlank() ? this.prepared.title() : this.titleInput.getValue(),
                     this.prepared.notes(), this.prepared.messages());
-            // 直接走 store 引用（架构检查按 `store.importMemory` 字面量校验"导入界面必须接到存储层"）。
             var imported = store.importMemory(this.target, memory);
             if (this.minecraft.player != null) {
                 this.minecraft.player.displayClientMessage(Component.translatable(KEY + "success", imported.title()), false);
@@ -261,7 +274,8 @@ public final class MemoryImportScreen extends HeroPanelScreen {
             this.chooseButton.active = !this.busy;
         }
         if (this.editor != null) {
-            this.editor.active = !this.busy;
+            this.editor.active = !this.busy && !this.filePreview;
+            if (this.filePreview) this.editor.setFocused(false);
         }
         if (this.titleInput != null) {
             this.titleInput.setEditable(!this.busy);
@@ -274,6 +288,7 @@ public final class MemoryImportScreen extends HeroPanelScreen {
         }
         if (this.previewButton != null) {
             this.previewButton.active = !this.busy;
+            this.previewButton.setMessage(Component.translatable(KEY + (filePreview ? "edit_paste" : "preview")));
         }
         if (this.importButton != null) {
             this.importButton.active = !this.busy && this.prepared != null && this.target != null;

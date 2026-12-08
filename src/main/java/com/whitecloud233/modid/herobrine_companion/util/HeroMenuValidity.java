@@ -34,7 +34,7 @@ public final class HeroMenuValidity {
         if (hero == null || player == null) {
             return false;
         }
-        if (!hero.isAlive()) {
+        if (!hero.isAlive() || hero.isRemoved() || com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence.locked(hero)) {
             return false;
         }
         if (hero.level() != player.level()) {

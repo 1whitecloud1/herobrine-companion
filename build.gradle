@@ -42,6 +42,8 @@ archivesBaseName = "${mod_name}-${minecraft_version}-forge"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// Bundle the client mixin wrapper library, including its Forge bootstrap.
+jarJar.enable()
 
 // Kaleidoscope Cookery 运行版本切换：默认 1.4.1（8266769），
 // runClient/build -PcookeryFileId=7966280 切换到 1.3.0 验证兼容。
@@ -268,6 +270,10 @@ configurations {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1'))
+    implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.4.1')) {
+        jarJar.ranged(it, '[0.4.1,)')
+    }
     // 同行手册使用 Patchouli 的数据驱动书本；发布时仍为可选依赖。
     // runClient -PwithPatchouli=false 可检查未安装 Patchouli 的环境。
     if (providers.gradleProperty("withPatchouli").map { it.toBoolean() }.orElse(true).get()) {
@@ -379,9 +385,18 @@ tasks.named('processResources', ProcessResources).configure {
 // 恢复 jar 任务自动重混淆：否则 gradlew build 只产出 raw(未 reobf) jar，
 // @Shadow 字段等会在运行期崩（oFlapTime not located）。每次构建后装 build/libs 里的 jar 即可。
 tasks.named('jar').configure {
+    // Only the self-contained distribution belongs in build/libs.
+    destinationDirectory = layout.buildDirectory.dir('intermediates/unbundled')
     manifest.attributes('MixinConfigs': 'herobrine_companion.mixins.json,herobrine_companion.compat.mixins.json')
-    finalizedBy 'reobfJar'
+    finalizedBy 'reobfJar', 'jarJar'
 }
+
+tasks.named('jarJar').configure {
+    archiveClassifier = ''
+    manifest.attributes('MixinConfigs': 'herobrine_companion.mixins.json,herobrine_companion.compat.mixins.json')
+    finalizedBy 'reobfJarJar'
+}
+reobf { jarJar {} }
 
 // 避免编码错误
 tasks.withType(JavaCompile).configureEach {
@@ -564,3 +579,15 @@ apply from: 'gradle/compat-dependencies.gradle'
 apply from: 'gradle/verify-compat.gradle'
 
 apply from: 'gradle/verify-kubejs.gradle'
+
+apply from: 'gradle/verify-poem-layers.gradle'
+
+apply from: 'gradle/verify-outbound-packets.gradle'
+
+apply from: 'gradle/echo-bow.gradle'
+
+apply from: 'gradle/desktop-pet.gradle'
+
+apply from: 'gradle/companion.gradle'
+apply from: 'gradle/verify-conversations.gradle'
+apply from: 'gradle/fake-crash.gradle'

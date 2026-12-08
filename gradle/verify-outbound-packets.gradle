@@ -1,0 +1,18 @@
+sourceSets {
+    outboundPacketChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/OutboundPacketChecks.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+
+tasks.register('verifyOutboundPackets', JavaExec) {
+    group = 'verification'
+    description = 'Check client packet text limits and custom skin payload bounds.'
+    dependsOn tasks.named('outboundPacketChecksClasses')
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    classpath = sourceSets.outboundPacketChecks.runtimeClasspath
+    mainClass = 'com.whitecloud233.modid.herobrine_companion.network.OutboundPacketChecks'
+}
+tasks.named('check') { dependsOn 'verifyOutboundPackets' }

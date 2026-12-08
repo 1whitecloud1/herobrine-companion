@@ -4,6 +4,7 @@ import com.whitecloud233.modid.herobrine_companion.client.gui.HeroScreen;
 import com.whitecloud233.modid.herobrine_companion.client.gui.HeroPanelScreen;
 import com.whitecloud233.modid.herobrine_companion.client.gui.HeroTheme;
 import com.whitecloud233.modid.herobrine_companion.client.service.CrossChatHistoryStore;
+import com.whitecloud233.modid.herobrine_companion.config.ThemedEditBox;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -33,14 +34,14 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
     private static final int COL_BG = HeroTheme.BG_MAIN;
     private static final int COL_BORDER = HeroTheme.BORDER;
     private static final int COL_TEXT = HeroTheme.TEXT;
-    private static final int COL_TITLE = 0xFFD16D9E;
+    private static final int COL_TITLE = HeroTheme.LABEL;
     private static final int COL_INFO = HeroTheme.INFO;
-    private static final int LIST_BG = 0xFF232323;
-    private static final int LIST_SELECTED_BG = 0xFF4E3A4F;
-    private static final int LIST_HOVER_BG = 0xFF383838;
-    private static final int DETAIL_BG = 0xFF202020;
-    private static final int PLAYER_SPEAKER = 0xFF66D9EF;
-    private static final int HB_SPEAKER = 0xFFD16D9E;
+    private static final int LIST_BG = HeroTheme.SUNKEN;
+    private static final int LIST_SELECTED_BG = HeroTheme.SELECTED;
+    private static final int LIST_HOVER_BG = HeroTheme.HOVER;
+    private static final int DETAIL_BG = HeroTheme.SUNKEN;
+    private static final int PLAYER_SPEAKER = HeroTheme.LABEL;
+    private static final int HB_SPEAKER = HeroTheme.VALUE;
     private static final DateTimeFormatter DETAIL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final CrossChatHistoryStore historyStore = CrossChatHistoryStore.getInstance();
@@ -70,7 +71,7 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
         super.init();
         Layout layout = this.createLayout();
 
-        this.searchBox = new EditBox(this.font, layout.contentLeft, layout.searchY, layout.contentWidth, BUTTON_HEIGHT,
+        this.searchBox = new ThemedEditBox(this.font, layout.contentLeft, layout.searchY, layout.contentWidth, BUTTON_HEIGHT,
                 Component.translatable("gui.herobrine_companion.cross_chat.archive_search"));
         this.searchBox.setMaxLength(80);
         this.searchBox.setSuggestion(Component.translatable("gui.herobrine_companion.cross_chat.archive_search_hint").getString());
@@ -349,7 +350,7 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
         Component modeLabel = Component.translatable(showingHb
                 ? "gui.herobrine_companion.cross_chat.archive_view_mode_hb"
                 : "gui.herobrine_companion.cross_chat.archive_view_mode_player");
-        guiGraphics.drawString(this.font, modeLabel, left + 8, top + 54, 0xFFFFD866, false);
+        guiGraphics.drawString(this.font, modeLabel, left + 8, top + 54, HeroTheme.CAUTION, false);
 
         List<CrossChatHistoryStore.HistoryEntrySnapshot> entries = this.historyStore.getEntries(summary.peerName(), showingHb);
         if (entries.isEmpty()) {
@@ -383,7 +384,7 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
                 : Component.literal(speakerName);
         MutableComponent line = speaker
                 .withStyle(style -> style.withColor(speakerColor))
-                .append(Component.literal("：").withStyle(style -> style.withColor(0xFF808080)));
+                .append(Component.literal("：").withStyle(style -> style.withColor(HeroTheme.DISABLED)));
         line.append(Component.literal(entry.content() == null ? "" : entry.content()).withStyle(style -> style.withColor(COL_TEXT)));
         return line;
     }
@@ -501,7 +502,7 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
                     scrollbarY = y;
                 }
 
-                guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, 0x40000000);
+                guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, HeroTheme.SUNKEN);
                 guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, COL_TITLE);
             }
         }
@@ -529,7 +530,10 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
                 boolean selected = CrossSessionArchiveScreen.this.selectedPeerName.equalsIgnoreCase(this.summary.peerName());
                 int background = selected ? LIST_SELECTED_BG : (hovered ? LIST_HOVER_BG : LIST_BG);
                 guiGraphics.fill(left, top, left + width, top + height - 2, background);
-                guiGraphics.renderOutline(left, top, width, height - 2, selected ? COL_TITLE : COL_BORDER);
+                guiGraphics.renderOutline(left, top, width, height - 2, selected ? HeroTheme.BORDER_BRIGHT : COL_BORDER);
+                if (selected) {
+                    guiGraphics.fill(left + 1, top + 1, left + 3, top + height - 3, HeroTheme.LABEL);
+                }
 
                 Component label = Component.translatable(
                         "gui.herobrine_companion.cross_chat.archive_entry_label",
@@ -538,7 +542,8 @@ public class CrossSessionArchiveScreen extends HeroPanelScreen {
                         this.summary.hbMessageCount(),
                         this.matchCount > 0 ? " {" + this.matchCount + "}" : ""
                 );
-                guiGraphics.drawString(CrossSessionArchiveScreen.this.font, label, left + 6, top + 7, selected ? 0xFFFFD866 : COL_TEXT, false);
+                guiGraphics.drawString(CrossSessionArchiveScreen.this.font, label, left + 6, top + 7,
+                        selected ? HeroTheme.TEXT_BRIGHT : COL_TEXT, false);
             }
 
             @Override

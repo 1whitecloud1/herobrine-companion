@@ -4,6 +4,11 @@ import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * TTS 播报的唯一入口（客户端门面）。
@@ -23,6 +28,11 @@ public final class TtsSpeechService {
     private static final TtsSpeechService INSTANCE = new TtsSpeechService();
 
     private final Object lock = new Object();
+    private final Function<TtsEngine, SpeechOutput> outputFactory;
+    private final Supplier<TtsOptions> activeOptions, sampleOptions;
+    private final Set<CompletableFuture<Void>> pendingSpeech = new HashSet<>();
+    private volatile long speechGeneration;
+    private boolean proactiveSpeech;
     private SpeechOutput output;
     private TtsEngine outputEngine;
     private String lastSpokenText = "";
@@ -34,6 +44,13 @@ public final class TtsSpeechService {
     private long successCount;
 
     private TtsSpeechService() {
+        this(TtsSpeechService::createOutput, TtsSettings::activeSnapshot, TtsSettings::snapshot);
+    }
+
+    TtsSpeechService(Function<TtsEngine, SpeechOutput> outputFactory, Supplier<TtsOptions> activeOptions, Supplier<TtsOptions> sampleOptions) {
+        this.outputFactory = outputFactory;
+        this.activeOptions = activeOptions;
+        this.sampleOptions = sampleOptions;
     }
 
     public static TtsSpeechService getInstance() {
@@ -46,29 +63,51 @@ public final class TtsSpeechService {
      * <p>由 {@code ClientChatHandler} 的四个回复分支调用；总开关关闭时立即返回。</p>
      */
     public void speakChatReply(String replyText) {
-        TtsOptions options = TtsSettings.activeSnapshot();
-        if (options == null) {
-            return;
+        synchronized (lock) {
+            if (proactiveSpeech) stop();
+            speechGeneration++;
+            TtsOptions options = activeOptions.get();
+            if (options == null) return;
+            speakNormalized(TtsTextNormalizer.normalize(replyText, options.maxChars()), options, false, () -> true);
         }
-        speakNormalized(TtsTextNormalizer.normalize(replyText, options.maxChars()), options, false);
+    }
+
+    /** A displayed automatic line never interrupts manual speech. The handle only cancels this line. */
+    public AutoCloseable speakProactive(String replyText, BooleanSupplier allowed) {
+        synchronized (lock) {
+            TtsOptions options = activeOptions.get();
+            if (options == null || !pendingSpeech.isEmpty() || !allowed.getAsBoolean()) return () -> { };
+            long token = ++speechGeneration;
+            proactiveSpeech = true;
+            var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+            speakNormalized(TtsTextNormalizer.normalize(replyText, options.maxChars()), options, false,
+                    () -> !cancelled.get() && speechGeneration == token && allowed.getAsBoolean());
+            return () -> {
+                cancelled.set(true);
+                synchronized (lock) { if (speechGeneration == token && proactiveSpeech) stop(); }
+            };
+        }
     }
 
     /**
      * 设置页「试听」：忽略总开关与去重，直接用当前参数念一句示例。
      */
     public CompletableFuture<Void> speakSample(String sampleText) {
-        TtsOptions options = TtsSettings.snapshot();
-        return speakNormalized(TtsTextNormalizer.normalize(sampleText, options.maxChars()), options, true);
+        synchronized (lock) {
+            if (proactiveSpeech) stop();
+            speechGeneration++;
+            TtsOptions options = sampleOptions.get();
+            return speakNormalized(TtsTextNormalizer.normalize(sampleText, options.maxChars()), options, true, () -> true);
+        }
     }
 
     /** 立即停止当前播报（新台词打断、退出世界、玩家主动停止）。 */
     public void stop() {
-        SpeechOutput current;
         synchronized (this.lock) {
-            current = this.output;
-        }
-        if (current != null) {
-            current.stop();
+            speechGeneration++;
+            proactiveSpeech = false;
+            pendingSpeech.clear();
+            if (output != null) output.stop();
         }
     }
 
@@ -81,14 +120,17 @@ public final class TtsSpeechService {
             this.outputEngine = null;
             this.lastSpokenText = "";
             this.lastSpokenAt = 0L;
+            speechGeneration++;
+            proactiveSpeech = false;
+            pendingSpeech.clear();
         }
         if (previous != null) {
             previous.stop();
         }
     }
 
-    private CompletableFuture<Void> speakNormalized(String text, TtsOptions options, boolean bypassDedupe) {
-        if (text.isEmpty()) {
+    private CompletableFuture<Void> speakNormalized(String text, TtsOptions options, boolean bypassDedupe, BooleanSupplier allowed) {
+        if (text.isEmpty() || !allowed.getAsBoolean()) {
             return CompletableFuture.completedFuture(null);
         }
         if (!bypassDedupe && isDuplicate(text)) {
@@ -102,10 +144,17 @@ public final class TtsSpeechService {
         }
         if (options.interruptCurrent()) {
             speaker.stop();
+            pendingSpeech.clear();
         }
         clearLastError();
         markAttempted();
-        return speaker.speak(text, options).whenComplete((ignored, failure) -> {
+        CompletableFuture<Void> attempt;
+        try { attempt = speaker.speak(text, options, allowed); }
+        catch (RuntimeException error) { attempt = CompletableFuture.failedFuture(error); }
+        var tracked = attempt;
+        if (!tracked.isDone()) pendingSpeech.add(tracked);
+        return tracked.whenComplete((ignored, failure) -> {
+            synchronized (lock) { pendingSpeech.remove(tracked); }
             if (failure != null) {
                 String reason = describe(failure);
                 recordError(reason);
@@ -134,12 +183,9 @@ public final class TtsSpeechService {
     }
 
     public boolean isSpeaking() {
-        SpeechOutput current;
         synchronized (this.lock) {
-            current = this.output;
+            return !pendingSpeech.isEmpty();
         }
-        return current instanceof CloudSpeechOutput cloud && cloud.isPlaying()
-                || current instanceof LocalSpeechOutput local && local.isPlaying();
     }
 
     /** 清掉错误记录（重新保存设置或再次试听时调用）。 */
@@ -188,7 +234,7 @@ public final class TtsSpeechService {
                 this.output.stop();
             }
             this.outputEngine = engine;
-            this.output = createOutput(engine);
+            this.output = outputFactory.apply(engine);
             this.unavailabilityLogged = false;
             return this.output;
         }

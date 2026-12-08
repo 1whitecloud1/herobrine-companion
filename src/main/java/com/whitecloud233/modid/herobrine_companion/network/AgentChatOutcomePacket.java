@@ -22,6 +22,8 @@ import java.util.function.Supplier;
  * {@code DefaultAgentReflector} 每 1200 tick 周期落盘到 {@code HeroWorldData}。</p>
  */
 public class AgentChatOutcomePacket {
+    private static final int MAX_MESSAGE_LENGTH = 512;
+    private static final int MAX_REPLY_LENGTH = 1024;
 
     /** 来源:玩家主动聊天(ClientChatHandler 云端分支)。 */
     public static final int KIND_PLAYER_CHAT = 0;
@@ -34,20 +36,20 @@ public class AgentChatOutcomePacket {
     private final int kind;
 
     public AgentChatOutcomePacket(String message, String reply, int kind) {
-        this.message = message == null ? "" : message;
-        this.reply = reply == null ? "" : reply;
+        this.message = NetworkText.limit(message, MAX_MESSAGE_LENGTH);
+        this.reply = NetworkText.limit(reply, MAX_REPLY_LENGTH);
         this.kind = kind;
     }
 
     public AgentChatOutcomePacket(FriendlyByteBuf buf) {
-        this.message = buf.readUtf(512);
-        this.reply = buf.readUtf(1024);
+        this.message = buf.readUtf(MAX_MESSAGE_LENGTH);
+        this.reply = buf.readUtf(MAX_REPLY_LENGTH);
         this.kind = buf.readVarInt();
     }
 
     public void encode(FriendlyByteBuf buf) {
-        buf.writeUtf(this.message, 512);
-        buf.writeUtf(this.reply, 1024);
+        buf.writeUtf(this.message, MAX_MESSAGE_LENGTH);
+        buf.writeUtf(this.reply, MAX_REPLY_LENGTH);
         buf.writeVarInt(this.kind);
     }
 

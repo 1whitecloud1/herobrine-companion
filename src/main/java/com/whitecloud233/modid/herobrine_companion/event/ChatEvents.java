@@ -26,6 +26,10 @@ public class ChatEvents {
             if (event.getPlayer().level() instanceof ServerLevel serverLevel) {
                 HeroWorldData worldData = HeroWorldData.get(serverLevel);
                 UUID playerUUID = event.getPlayer().getUUID();
+                if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopDepartureService.active(serverLevel.getServer(), playerUUID)) {
+                    event.getPlayer().sendSystemMessage(Component.translatable("message.herobrine_companion.desktop.already_away"));
+                    return;
+                }
 
                 event.getPlayer().sendSystemMessage(Component.translatable("message.herobrine_companion.chat_summon.debug.uuid", playerUUID.toString()));
 

@@ -5,6 +5,7 @@ import com.whitecloud233.modid.herobrine_companion.client.service.AIService;
 import com.whitecloud233.modid.herobrine_companion.client.service.ConversationStore;
 import com.whitecloud233.modid.herobrine_companion.config.ApiKeyInputScreen;
 import com.whitecloud233.modid.herobrine_companion.config.LLMSettingsScreen;
+import com.whitecloud233.modid.herobrine_companion.config.ThemedEditBox;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -65,7 +66,7 @@ public class ConversationManagerScreen extends HeroPanelScreen {
                 null
         ));
 
-        this.searchBox = new EditBox(this.font, layout.searchX, layout.controlsY, layout.searchWidth, BUTTON_HEIGHT,
+        this.searchBox = new ThemedEditBox(this.font, layout.searchX, layout.controlsY, layout.searchWidth, BUTTON_HEIGHT,
                 Component.translatable("gui.herobrine_companion.conversation_manager.search"));
         this.searchBox.setMaxLength(80);
         this.searchBox.setSuggestion(Component.translatable("gui.herobrine_companion.conversation_manager.search_hint").getString());

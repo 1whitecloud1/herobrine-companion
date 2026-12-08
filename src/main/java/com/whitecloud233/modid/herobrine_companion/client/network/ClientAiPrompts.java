@@ -49,6 +49,7 @@ public final class ClientAiPrompts {
      * 仅在回复可用(非空 / 非错误文案)时发送,避免把错误文本写进记忆。
      */
     public static void sendAgentChatOutcome(String message, String reply, int kind) {
+        if (com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopPetController.get().active()) return;
         if (reply == null || reply.isBlank()) {
             return;
         }

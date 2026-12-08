@@ -18,15 +18,16 @@ import com.whitecloud233.modid.herobrine_companion.HerobrineCompanion;
 /**
  * 终末之诗的回退渲染器（玩家未安装 GeckoLib 时使用）。
  *
- * <p>直接渲染原来的手写模型 {@code models/item/poem_of_the_end_base.json}
- * （该模型已通过 {@code ModelEvent.RegisterAdditional} 注册烘焙），
- * 显示变换取自该模型自身的 display，表现与改造前完全一致。</p>
+ * <p>渲染 {@code models/item/poem_of_the_end_base.json}，由当前物品贴图的
+ * 透明轮廓自动生成薄片模型（通过 {@code ModelEvent.RegisterAdditional} 注册烘焙）。
+ * 保留原模型的 display、厚度和深度原点，贴图尺寸或轮廓变化时无需重写几何。</p>
  */
 public final class PoemOfTheEndFallbackRenderer extends BlockEntityWithoutLevelRenderer {
 
     // 与 ClientModSetup 中 RegisterAdditional 注册的路径一致（不带 "item/" 前缀）
     private static final ModelResourceLocation BASE_MODEL =
             new ModelResourceLocation(HerobrineCompanion.MODID, "poem_of_the_end_base", "inventory");
+    private static final float FLAT_DEPTH_SCALE = 0.125F;
 
     public PoemOfTheEndFallbackRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
@@ -44,6 +45,11 @@ public final class PoemOfTheEndFallbackRenderer extends BlockEntityWithoutLevelR
         poseStack.translate(0.5F, 0.5F, 0.5F);
         baseModel.applyTransform(context, poseStack, false);
         poseStack.translate(-0.5F, -0.5F, -0.5F);
+        // Vanilla generates the sprite at z=7.5..8.5 model units; the original
+        // display poses expect z=0..0.125. Preserve that depth without fixing UVs
+        // or the outline to a particular texture resolution.
+        poseStack.translate(0.0F, 0.0F, -7.5F / 16.0F * FLAT_DEPTH_SCALE);
+        poseStack.scale(1.0F, 1.0F, FLAT_DEPTH_SCALE);
 
         ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
         for (BakedModel pass : baseModel.getRenderPasses(stack, false)) {

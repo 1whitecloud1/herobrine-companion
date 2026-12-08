@@ -32,6 +32,9 @@ import java.util.function.Supplier;
  * <p>服务端权威：仅转发请求，实际校验与执行全在服务端 agent 内完成。</p>
  */
 public class AgentRequestPacket {
+    private static final int MAX_KIND_LENGTH = 16;
+    private static final int MAX_NAME_LENGTH = 64;
+    private static final int MAX_ARGS_LENGTH = 2048;
 
     public static final String KIND_TOOL = "tool";
     public static final String KIND_TASK = "task";
@@ -42,23 +45,23 @@ public class AgentRequestPacket {
     private final UUID requestId;
 
     public AgentRequestPacket(String kind, String name, String argsJson, UUID requestId) {
-        this.kind = kind == null ? "" : kind;
-        this.name = name == null ? "" : name;
-        this.argsJson = argsJson == null ? "" : argsJson;
+        this.kind = NetworkText.requireBounded(kind, MAX_KIND_LENGTH, "Request kind");
+        this.name = NetworkText.requireBounded(name, MAX_NAME_LENGTH, "Request name");
+        this.argsJson = NetworkText.requireBounded(argsJson, MAX_ARGS_LENGTH, "Request JSON");
         this.requestId = requestId == null ? UUID.randomUUID() : requestId;
     }
 
     public AgentRequestPacket(FriendlyByteBuf buf) {
-        this.kind = buf.readUtf(16);
-        this.name = buf.readUtf(64);
-        this.argsJson = buf.readUtf(2048);
+        this.kind = buf.readUtf(MAX_KIND_LENGTH);
+        this.name = buf.readUtf(MAX_NAME_LENGTH);
+        this.argsJson = buf.readUtf(MAX_ARGS_LENGTH);
         this.requestId = buf.readUUID();
     }
 
     public void encode(FriendlyByteBuf buf) {
-        buf.writeUtf(this.kind, 16);
-        buf.writeUtf(this.name, 64);
-        buf.writeUtf(this.argsJson, 2048);
+        buf.writeUtf(this.kind, MAX_KIND_LENGTH);
+        buf.writeUtf(this.name, MAX_NAME_LENGTH);
+        buf.writeUtf(this.argsJson, MAX_ARGS_LENGTH);
         buf.writeUUID(this.requestId);
     }
 
@@ -67,6 +70,11 @@ public class AgentRequestPacket {
         PacketDispatch.enqueueServer(context, () -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
+                if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopDepartureService.active(player.server, player.getUUID())) {
+                    PacketHandler.sendToPlayer(new AgentToolResultPacket(this.requestId, this.name, false,
+                            Component.translatable("message.herobrine_companion.desktop.already_away").getString()), player);
+                    return;
+                }
                 route(player, this.kind, this.name, this.argsJson, this.requestId);
             }
         });

@@ -2,7 +2,7 @@ import groovy.json.JsonSlurper
 import java.util.zip.ZipFile
 
 def basePrefix = 'com/whitecloud233/modid/herobrine_companion/'
-def archiveFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def archiveFile = tasks.named('jarJar').flatMap { it.archiveFile }
 def foreignPackages = ['yesman/epicfight/', 'io/wispforest/accessories/', 'fonnymunkey/simplehats/',
                        'dev/tr7zw/waveycapes/', 'moe/plushie/armourers_workshop/']
 def isolatedDirectories = ['accessories', 'ArmourerWorkshop', 'epicfight', 'simplehats', 'waveycapes', 'mixin'].collect {
@@ -47,10 +47,17 @@ def verifyCompatSafety = tasks.register('verifyCompatSafety', JavaExec) {
 def verifyBundledCompat = tasks.register('verifyBundledCompat') {
     group = 'verification'
     description = 'Verify one mod ID, embedded guarded compatibility classes and no bundled third-party classes.'
-    dependsOn 'reobfJar'
+    dependsOn 'reobfJarJar'
     inputs.file(archiveFile)
     doLast {
         new ZipFile(archiveFile.get().asFile).withCloseable { zip ->
+            def nestedMetadata = zip.getEntry('META-INF/jarjar/metadata.json')
+            if (nestedMetadata == null) throw new GradleException('Missing bundled MixinExtras metadata')
+            def nestedJars = new JsonSlurper().parse(zip.getInputStream(nestedMetadata)).jars
+            def mixinExtras = nestedJars.find { it.identifier.artifact == 'mixinextras-forge' }
+            if (mixinExtras == null || zip.getEntry(mixinExtras.path) == null) {
+                throw new GradleException('Missing bundled MixinExtras Forge bootstrap')
+            }
             ['compat/accessories/HeroAccessoriesCompat.class', 'compat/ArmourerWorkshop/HeroAWCompat.class',
              'compat/epicfight/HeroEpicFightPatch.class', 'compat/simplehats/HeroSimpleHatsCompat.class',
              'compat/waveycapes/HeroWaveyCapeLayer.class', 'compat/safety/CompatBootstrap.class',

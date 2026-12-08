@@ -48,7 +48,8 @@ public final class AnthropicAdapter implements LlmFormatAdapter {
         for (LlmChatMessage msg : payload.messages()) {
             JsonObject message = new JsonObject();
             message.addProperty("role", msg.role());
-            message.addProperty("content", msg.content());
+            if (msg.images().isEmpty()) message.addProperty("content", msg.content());
+            else message.add("content", ImageMessageParts.anthropic(msg));
             messages.add(message);
         }
         body.add("messages", messages);

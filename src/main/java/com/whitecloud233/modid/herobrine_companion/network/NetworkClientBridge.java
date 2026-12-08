@@ -78,6 +78,10 @@ public final class NetworkClientBridge {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.whitecloud233.modid.herobrine_companion.client.network.ClientHeroContent.accept(copy));
     }
 
+    public static void acceptDesktopTravel(com.whitecloud233.modid.herobrine_companion.network.desktop.DesktopTravelChannel.Status status) {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopPetController.get().travelStatus(status));
+    }
+
     private NetworkClientBridge() {
     }
 

@@ -4,6 +4,7 @@ import com.whitecloud233.modid.herobrine_companion.HerobrineCompanion;
 import com.whitecloud233.modid.herobrine_companion.destructiongod.entity.DestructionGodHerobrineEntity;
 import com.whitecloud233.modid.herobrine_companion.entity.*;
 import com.whitecloud233.modid.herobrine_companion.entity.projectile.CleaveBladeEntity;
+import com.whitecloud233.modid.herobrine_companion.entity.projectile.EchoArrowEntity;
 import com.whitecloud233.modid.herobrine_companion.entity.projectile.RealmBreakerLightningEntity;
 import com.whitecloud233.modid.herobrine_companion.entity.projectile.VoidRiftEntity;
 import net.minecraft.world.entity.EntityType;
@@ -14,6 +15,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HerobrineCompanion.MODID);
+
+    public static final RegistryObject<EntityType<EchoArrowEntity>> ECHO_ARROW = ENTITY_TYPES.register("echo_arrow",
+            () -> EntityType.Builder.<EchoArrowEntity>of(EchoArrowEntity::new, MobCategory.MISC)
+                    .sized(.5F, .5F).clientTrackingRange(8).updateInterval(1).build("echo_arrow"));
 
     public static final RegistryObject<EntityType<HeroEntity>> HERO = ENTITY_TYPES.register("hero",
             () -> EntityType.Builder.of(HeroEntity::new, MobCategory.CREATURE)

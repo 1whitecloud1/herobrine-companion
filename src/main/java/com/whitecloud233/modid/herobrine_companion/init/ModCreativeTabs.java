@@ -41,6 +41,7 @@ public class ModCreativeTabs {
                 output.accept(ModItems.SOUL_BOUND_PACT.get());
                 output.accept(ModItems.TRANSCENDENCE_PERMIT.get());
                 output.accept(ModItems.POEM_OF_THE_END.get());
+                output.accept(ModItems.ECHO_BOW.get());
 
                 for (int i = 1; i <= 11; i++) {
                     ItemStack fragment = new ItemStack(ModItems.LORE_FRAGMENT.get());

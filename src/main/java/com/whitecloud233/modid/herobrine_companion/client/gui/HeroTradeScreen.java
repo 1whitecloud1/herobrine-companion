@@ -23,10 +23,11 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
     private static final int COL_TEXT_MAIN  = HeroTheme.TEXT;
     private static final int COL_INFO       = HeroTheme.INFO;
 
-    // 按钮风格
-    private static final int BTN_BG_NORMAL = 0xFF3C3F41;
-    private static final int BTN_BG_HOVER  = 0xFF4C5052;
-    private static final int BTN_BORDER    = 0xFF555555;
+    // 交易条目按钮风格
+    private static final int BTN_BG_NORMAL   = HeroTheme.BG_SIDE;
+    private static final int BTN_BG_HOVER    = HeroTheme.HOVER;
+    private static final int BTN_BG_SELECTED = HeroTheme.SELECTED;
+    private static final int BTN_BORDER      = HeroTheme.BORDER;
 
     // 菜单引用，用于数据交互
     private final HeroMerchantMenu menu;
@@ -64,6 +65,11 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
         super.init();
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.topPos = (this.height - this.imageHeight) / 2;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics guiGraphics) {
+        HeroTheme.dimOverlay(guiGraphics, this.width, this.height);
     }
 
     @Override
@@ -350,9 +356,12 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
             boolean isSelected = (index == this.shopItem);
             boolean isHovered = (mouseX >= x + 5 && mouseX < x + 103 && mouseY >= entryY && mouseY < entryY + 20);
 
-            int bgColor = (isSelected || isHovered) ? BTN_BG_HOVER : BTN_BG_NORMAL;
+            int bgColor = isSelected ? BTN_BG_SELECTED : (isHovered ? BTN_BG_HOVER : BTN_BG_NORMAL);
+            int borderColor = isSelected ? HeroTheme.LABEL : (isHovered ? HeroTheme.BORDER_BRIGHT : BTN_BORDER);
             guiGraphics.fill(x + 6, entryY, x + 102, entryY + 20, bgColor);
-            guiGraphics.renderOutline(x + 6, entryY, 96, 20, BTN_BORDER);
+            guiGraphics.renderOutline(x + 6, entryY, 96, 20, borderColor);
+            guiGraphics.fill(x + 7, entryY + 1, x + 9, entryY + 19,
+                    isSelected ? HeroTheme.LABEL : (isHovered ? HeroTheme.ACCENT_BRIGHT : HeroTheme.ACCENT));
         }
 
         // 物品和文字 (开启深度测试，防止重影)
@@ -384,12 +393,12 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
             guiGraphics.renderItemDecorations(this.font, result, x + 75, entryY + 2);
 
             // 绘制箭头
-            guiGraphics.drawString(this.font, "->", x + 55, entryY + 6, 0xFF808080, false);
+            guiGraphics.drawString(this.font, "->", x + 55, entryY + 6, HeroTheme.LABEL, false);
 
             if (offer.isOutOfStock()) {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0.0F, 0.0F, 200.0F);
-                guiGraphics.fill(x + 10, entryY + 10, x + 90, entryY + 11, 0x80FF0000);
+                guiGraphics.fill(x + 10, entryY + 10, x + 90, entryY + 11, HeroTheme.WARN);
                 guiGraphics.pose().popPose();
             }
         }
@@ -414,10 +423,12 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
         guiGraphics.fill(x + sideBarWidth, y + topBarHeight, x + sideBarWidth + 1, y + this.imageHeight, COL_BORDER);
         guiGraphics.fill(x, y + topBarHeight, x + this.imageWidth, y + topBarHeight + 1, COL_BORDER);
 
-        int tabWidth = 120;
-        guiGraphics.fill(x, y, x + tabWidth, y + 2, 0xFF4A88C7);
+        // Neo-Constructivist 顶栏分段强调条与左侧立柱
+        guiGraphics.fill(x + 1, y + 1, x + 4, y + topBarHeight, HeroTheme.ACCENT);
+        guiGraphics.fill(x + 1, y + 1, x + 28, y + 3, HeroTheme.TEXT_BRIGHT);
+        guiGraphics.fill(x + 28, y + 1, x + 120, y + 3, HeroTheme.ACCENT_BRIGHT);
 
-        guiGraphics.fill(x + 5, y + 16, x + 103, y + 158, COL_BG_SIDE);
+        HeroTheme.sunken(guiGraphics, x + 5, y + 16, 98, 142);
         guiGraphics.renderOutline(x + 5, y + 16, 98, 142, COL_BORDER);
 
         drawSlotBackground(guiGraphics, x + 136, y + 37);
@@ -443,8 +454,8 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
         if (!offers.isEmpty() && this.shopItem >= 0 && this.shopItem < offers.size()) {
             MerchantOffer offer = offers.get(this.shopItem);
             if (offer.isOutOfStock()) {
-                guiGraphics.fill(x + 212 + 35, y + 35, x + 212 + 35 + 28, y + 35 + 21, 0x80FF0000);
-                guiGraphics.drawCenteredString(this.font, "X", x + 212 + 35 + 14, y + 35 + 6, 0xFFFF0000);
+                guiGraphics.fill(x + 212 + 35, y + 35, x + 212 + 35 + 28, y + 35 + 21, 0x60FF4658);
+                guiGraphics.drawCenteredString(this.font, "X", x + 212 + 35 + 14, y + 35 + 6, HeroTheme.WARN);
             }
         }
 
@@ -453,17 +464,18 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
         int barX = x + 136;
         int barY = y + 65;
         int barWidth = 102;
-        guiGraphics.drawString(this.font, "Trust: " + trust, barX, barY - 10, COL_INFO, false);
-        guiGraphics.fill(barX, barY, barX + barWidth, barY + 4, 0xFF555555);
+        guiGraphics.drawString(this.font, "Trust: " + trust, barX, barY - 10, HeroTheme.LABEL, false);
+        guiGraphics.fill(barX, barY, barX + barWidth, barY + 4, HeroTheme.SUNKEN);
+        guiGraphics.renderOutline(barX, barY, barWidth, 4, HeroTheme.BORDER);
         float progress = Mth.clamp((float)trust / 100.0f, 0.0f, 1.0f);
-        int color = trust < 30 ? 0xFFFF5555 : (trust < 70 ? 0xFFFFFF55 : 0xFF55FF55);
+        int color = trust < 30 ? HeroTheme.WARN : (trust < 70 ? HeroTheme.CAUTION : HeroTheme.GOOD);
         guiGraphics.fill(barX, barY, barX + (int)(barWidth * progress), barY + 4, color);
 
         renderCustomScroller(guiGraphics, x, y);
     }
 
     private void drawArrow(GuiGraphics guiGraphics, int x, int y) {
-        int color = 0xFF808080;
+        int color = HeroTheme.LABEL;
         guiGraphics.fill(x, y + 6, x + 16, y + 10, color);
         guiGraphics.fill(x + 16, y + 2, x + 18, y + 14, color);
         guiGraphics.fill(x + 18, y + 4, x + 20, y + 12, color);
@@ -480,20 +492,19 @@ public class HeroTradeScreen extends Screen implements MenuAccess<HeroMerchantMe
 
                 int scrollerX = x + 100;
                 int scrollerY = y + 18 + i1;
-                guiGraphics.fill(scrollerX, scrollerY, scrollerX + 6, scrollerY + 27, 0xFF808080);
-                guiGraphics.renderOutline(scrollerX, scrollerY, 6, 27, COL_BORDER);
+                guiGraphics.fill(scrollerX, scrollerY, scrollerX + 6, scrollerY + 27, HeroTheme.LABEL);
+                guiGraphics.renderOutline(scrollerX, scrollerY, 6, 27, HeroTheme.BORDER_BRIGHT);
             } else {
                 int scrollerX = x + 100;
                 int scrollerY = y + 18;
-                guiGraphics.fill(scrollerX, scrollerY, scrollerX + 6, scrollerY + 27, 0xFF404040);
+                guiGraphics.fill(scrollerX, scrollerY, scrollerX + 6, scrollerY + 27, HeroTheme.BG_SIDE);
                 guiGraphics.renderOutline(scrollerX, scrollerY, 6, 27, COL_BORDER);
             }
         }
     }
 
     private void drawSlotBackground(GuiGraphics guiGraphics, int x, int y) {
-        guiGraphics.fill(x, y, x + 18, y + 18, COL_BG_SIDE);
-        guiGraphics.renderOutline(x, y, 18, 18, COL_BORDER);
+        HeroTheme.drawSlot(guiGraphics, x, y, 18, false, false);
     }
 
     private void renderTradeTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {

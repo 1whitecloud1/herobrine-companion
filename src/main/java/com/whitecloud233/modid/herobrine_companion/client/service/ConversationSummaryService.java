@@ -50,7 +50,7 @@ public final class ConversationSummaryService {
     private static final HttpClient CLIENT = HttpClients.shared(10);
 
     /** 正在生成摘要的 scope(去重,避免并发触发同会话多次调用)。 */
-    private static final Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
+    private static final Set<ConversationTarget> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
     private ConversationSummaryService() {
     }
@@ -69,31 +69,28 @@ public final class ConversationSummaryService {
         if (LLMConfig.isSetupIncomplete() || LLMConfig.isKeyMissingOrInvalid()) {
             return;
         }
-        if (!IN_FLIGHT.add(scopeId)) {
-            return; // 已有一份在途,避免并发重复调用
-        }
-
         ConversationStore store = ConversationStore.getInstance();
-        int count = store.getActiveConversationMessageCount(scopeId);
-        int covered = store.getActiveConversationSummaryMessageCount(scopeId);
-        if (count < MIN_MESSAGES || count - covered < SUMMARY_INTERVAL) {
-            IN_FLIGHT.remove(scopeId);
+        ConversationTarget target = store.captureTarget(scopeId);
+        if (target == null || !IN_FLIGHT.add(target)) return;
+        ConversationStore.SummaryInput input = store.summaryInput(target);
+        if (input == null || input.messages().size() < MIN_MESSAGES
+                || input.messages().size() - input.covered() < SUMMARY_INTERVAL) {
+            IN_FLIGHT.remove(target);
             return;
         }
 
-        generate(scopeId)
-                .whenComplete((ignored, error) -> IN_FLIGHT.remove(scopeId));
+        generate(input).whenComplete((ignored, error) -> IN_FLIGHT.remove(target));
     }
 
     /** 生成一份滚动摘要并写回存储。任何失败都静默(下次触发重试)。 */
-    private static java.util.concurrent.CompletableFuture<Void> generate(UUID scopeId) {
+    private static java.util.concurrent.CompletableFuture<Void> generate(ConversationStore.SummaryInput input) {
         ConversationStore store = ConversationStore.getInstance();
-        List<ConversationStore.ConversationMessageSnapshot> history = store.getActiveConversationMessages(scopeId);
+        List<ConversationStore.ConversationMessageSnapshot> history = input.messages();
         if (history.isEmpty()) {
             return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
-        int covered = Math.max(0, Math.min(store.getActiveConversationSummaryMessageCount(scopeId), history.size()));
-        String prevSummary = store.getActiveConversationSummary(scopeId);
+        int covered = Math.max(0, Math.min(input.covered(), history.size()));
+        String prevSummary = input.summary();
 
         List<String> lines = new ArrayList<>();
         for (int i = Math.max(covered, history.size() - INPUT_CAP); i < history.size(); i++) {
@@ -113,6 +110,7 @@ public final class ConversationSummaryService {
         String userPrompt = buildUserPrompt(prevSummary, transcript);
         String systemPrompt = "你是 Herobrine,一个世界背后的旁观者。请把一段会话压缩成简短要点,供后续对话回忆。"
                 + "只保留:关键事实、玩家偏好、承诺/答应过的事、进行中的任务/计划、重大事件(战斗/破坏/修复等)。"
+                + "不提取桌面应用、进程、窗口、前台切换等临时观察。只有玩家明确要求记住的偏好才属于长期事实。"
                 + "去掉纯寒暄、客套和重复话题。用与该会话一致的语言输出,第一人称,最多 4 行纯文本,不要用 Markdown,不要复述对话原句。";
 
         LlmSettings settings = LLMConfig.resolveTaskSettings(LlmTask.SUMMARY).primary();
@@ -135,7 +133,11 @@ public final class ConversationSummaryService {
                     if (summary.isBlank()) {
                         return null;
                     }
-                    store.setActiveConversationSummary(scopeId, summary);
+                    try {
+                        store.commitSummary(input, summary);
+                    } catch (java.io.IOException ignored) {
+                        // A failed summary write must leave the previous summary intact.
+                    }
                     return null;
                 });
     }

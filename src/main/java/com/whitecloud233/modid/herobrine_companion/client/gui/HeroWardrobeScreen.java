@@ -8,9 +8,6 @@ import com.whitecloud233.modid.herobrine_companion.entity.HeroEntity;
 import com.whitecloud233.modid.herobrine_companion.world.inventory.HeroWardrobeMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -47,26 +44,27 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
     protected void init() {
         super.init();
 
-        // 标题栏只有 14px 高、标题文字靠左，右侧这块是页面上唯一的空白区，
-        // 所以两个小按钮就贴在标题栏右端，完全不占用任何槽位。
-        // 位置固定按「两个按钮」预留，某个模组没装就只空出那一格，不影响另一个的位置。
         int rightEdge = this.leftPos + this.imageWidth - 2;
         int buttonY = this.topPos + 1;
 
         if (HeroAWCompat.isLoaded()) {
-            this.addRenderableWidget(new ShortcutButton(
+            this.addRenderableWidget(HeroTheme.button(
                     rightEdge - SHORTCUT_BUTTON_WIDTH * 2 - SHORTCUT_BUTTON_GAP,
                     buttonY,
+                    SHORTCUT_BUTTON_WIDTH,
+                    SHORTCUT_BUTTON_HEIGHT,
                     Component.translatable("gui.herobrine_companion.wardrobe.shortcut.aw"),
-                    this::openArmourersWorkshopWardrobe));
+                    ignored -> openArmourersWorkshopWardrobe()));
         }
 
         if (HeroAccessoriesCompat.isLoaded()) {
-            this.addRenderableWidget(new ShortcutButton(
+            this.addRenderableWidget(HeroTheme.button(
                     rightEdge - SHORTCUT_BUTTON_WIDTH,
                     buttonY,
+                    SHORTCUT_BUTTON_WIDTH,
+                    SHORTCUT_BUTTON_HEIGHT,
                     Component.translatable("gui.herobrine_companion.wardrobe.shortcut.accessories"),
-                    () -> HeroAccessoriesClientCompat.openAccessoriesScreen(this.menu.getHero())));
+                    ignored -> HeroAccessoriesClientCompat.openAccessoriesScreen(this.menu.getHero())));
         }
     }
 
@@ -90,6 +88,11 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics) {
+        HeroTheme.dimOverlay(graphics, this.width, this.height);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -103,13 +106,13 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
         int relX = (this.width - this.imageWidth) / 2;
         int relY = (this.height - this.imageHeight) / 2;
 
-        // 1. 调整主背景颜色：略微调浅至 0xFF3C3F41，增强与物品的对比度
-        graphics.fill(relX, relY, relX + this.imageWidth, relY + this.imageHeight, 0xFF3C3F41);
-        graphics.renderOutline(relX, relY, this.imageWidth, this.imageHeight, 0xFF242424);
-
-        // 2. 装饰线和标题栏
-        graphics.fill(relX, relY, relX + this.imageWidth, relY + 14, 0xFF242424);
-        graphics.fill(relX, relY, relX + this.imageWidth, relY + 2, 0xFF4A88C7);
+        // 1. Neo-Constructivist 面板主底与顶栏
+        HeroTheme.plainPanel(graphics, relX, relY, this.imageWidth, this.imageHeight);
+        graphics.fill(relX + 1, relY + 1, relX + this.imageWidth - 1, relY + 14, HeroTheme.BG_SIDE);
+        HeroTheme.divider(graphics, relX + 1, relX + this.imageWidth - 1, relY + 14);
+        graphics.fill(relX + 1, relY + 1, relX + 4, relY + 14, HeroTheme.ACCENT);
+        graphics.fill(relX + 1, relY + 1, Math.min(relX + this.imageWidth - 1, relX + 24), relY + 3, HeroTheme.TEXT_BRIGHT);
+        graphics.fill(relX + 24, relY + 1, Math.min(relX + this.imageWidth - 1, relX + 84), relY + 3, HeroTheme.ACCENT_BRIGHT);
 
         // 3. 动态绘制槽位底框与虚影
         drawEnhancedSlotBackgrounds(graphics, relX, relY);
@@ -120,9 +123,10 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
 
         HeroEntity hero = this.menu.getHero();
         int platformX = relX + 56;
-        int platformY = relY + 12;
-        graphics.fill(platformX, platformY, platformX + 64, platformY + 66, 0xFF121212);
-        graphics.renderOutline(platformX, platformY, 64, 66, 0xFF8B8B8B);
+        int platformY = relY + 15;
+        HeroTheme.sunken(graphics, platformX, platformY, 64, 63);
+        graphics.renderOutline(platformX, platformY, 64, 63, HeroTheme.BORDER);
+        graphics.fill(platformX + 1, platformY + 1, platformX + 3, platformY + 16, HeroTheme.ACCENT);
 
         float oldYBodyRotO = hero.yBodyRotO;
         float oldYRotO = hero.yRotO;
@@ -155,17 +159,11 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
     }
 
     private void drawEnhancedSlotBackgrounds(GuiGraphics graphics, int relX, int relY) {
-        int slotBgColor = 0xFF8B8B8B;
-        int slotInnerShadow = 0xFF373737;
-        int slotHighlight = 0xFFFFFFFF;
-
         for (Slot slot : this.menu.slots) {
             int x = relX + slot.x - 1;
             int y = relY + slot.y - 1;
 
-            graphics.fill(x, y, x + 18, y + 18, slotInnerShadow);
-            graphics.fill(x + 1, y + 1, x + 18, y + 18, slotHighlight);
-            graphics.fill(x + 1, y + 1, x + 17, y + 17, slotBgColor);
+            HeroTheme.drawSlot(graphics, x, y, 18, false, false);
 
             ResourceLocation icon = getGhostIconForSlot(slot.index);
             if (!slot.hasItem() && icon != null) {
@@ -210,45 +208,6 @@ public class HeroWardrobeScreen extends AbstractContainerScreen<HeroWardrobeMenu
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY - 2, 0xFFFFFFFF, false);
-    }
-
-    /**
-     * 标题栏用的小尺寸扁平按钮。
-     *
-     * <p>原版 {@code Button} 的贴图固定按 20px 高绘制，压到 12px 会被裁切，所以这里
-     * 自绘一个与页面配色（面板 0xFF3C3F41 / 强调色 0xFF4A88C7）一致的极简按钮。
-     */
-    private static final class ShortcutButton extends AbstractWidget {
-
-        private final Runnable action;
-
-        private ShortcutButton(int x, int y, Component message, Runnable action) {
-            super(x, y, SHORTCUT_BUTTON_WIDTH, SHORTCUT_BUTTON_HEIGHT, message);
-            this.action = action;
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            this.action.run();
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int x = this.getX();
-            int y = this.getY();
-            boolean highlighted = this.isHoveredOrFocused();
-
-            graphics.fill(x, y, x + this.width, y + this.height,
-                    highlighted ? 0xFF4A88C7 : 0xFF4A4A4A);
-            graphics.renderOutline(x, y, this.width, this.height, 0xFF1E1E1E);
-            graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(),
-                    x + this.width / 2, y + 2, 0xFFFFFFFF);
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            output.add(NarratedElementType.TITLE, this.getMessage());
-        }
+        graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY - 2, HeroTheme.TEXT_BRIGHT, false);
     }
 }

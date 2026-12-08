@@ -20,10 +20,8 @@ public class CrossChatInviteScreen extends HeroPanelScreen {
     private static final int CONTENT_MARGIN = 14;
     private static final int BUTTON_GAP = 10;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int BG = 0xEE2B2B2B;
-    private static final int BORDER = 0xFF555555;
-    private static final int TITLE = 0xFFD16D9E;
-    private static final int TEXT = 0xFFA9B7C6;
+    private static final int TITLE = HeroTheme.LABEL;
+    private static final int TEXT = HeroTheme.TEXT;
 
     private final Screen previousScreen;
     private final UUID requesterId;

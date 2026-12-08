@@ -28,7 +28,7 @@ public class ClientModSetup {
         modEventBus.addListener(ClientModSetup::clientSetup);
 
         // 1.5 注册额外的模型烘焙：终末之诗未装 GeckoLib 时的回退渲染
-        //     需要直接烘焙原来的手写模型 poem_of_the_end_base#inventory
+        //     烘焙按当前贴图轮廓生成的模型 poem_of_the_end_base#inventory
         modEventBus.addListener(ClientModSetup::onRegisterAdditionalModels);
 
         // 2. 注册配置界面（将原本在主类构造函数里的代码移到这里）

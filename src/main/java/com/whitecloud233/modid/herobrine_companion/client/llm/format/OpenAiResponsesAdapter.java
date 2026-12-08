@@ -45,7 +45,8 @@ public final class OpenAiResponsesAdapter implements LlmFormatAdapter {
         for (LlmChatMessage msg : payload.messages()) {
             JsonObject item = new JsonObject();
             item.addProperty("role", msg.role());
-            item.addProperty("content", msg.content());
+            if (msg.images().isEmpty()) item.addProperty("content", msg.content());
+            else item.add("content", ImageMessageParts.openAi(msg, true));
             input.add(item);
         }
         body.add("input", input);

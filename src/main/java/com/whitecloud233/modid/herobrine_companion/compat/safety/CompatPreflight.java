@@ -37,6 +37,8 @@ public final class CompatPreflight {
             "epic_fight_avalon", List.of());
     public record Patch(String integration, String mixin, String target, boolean clientOnly) { }
     public static final List<Patch> PATCHES = List.of(
+            new Patch("epicfight", "epicfight.EchoBowInputMixin", "yesman.epicfight.client.events.engine.ControlEngine", true),
+            new Patch("epicfight", "epicfight.EchoBowRenderMixin", "yesman.epicfight.client.events.engine.RenderEngine$Events", true),
             new Patch("accessories", "AccessoriesHeroEquipmentMixin", "io.wispforest.accessories.client.AccessoriesMenu", false),
             new Patch("armourers_workshop", "ArmourersWorkshopHeroWardrobeRangeMixin", "moe.plushie.armourers_workshop.core.menu.SkinWardrobeMenu", false),
             new Patch("epicfight", "epicfight.AnimationClipMixin", "yesman.epicfight.api.animation.AnimationClip", false),

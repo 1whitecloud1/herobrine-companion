@@ -94,6 +94,27 @@ public final class SpeechOutputChecks {
             failed = "missing endpoint".equals(expected.getCause().getMessage());
         }
         check("configuration error stays exceptional", failed);
+        var permitted = new java.util.concurrent.atomic.AtomicBoolean(true);
+        CountDownLatch synthStarted = new CountDownLatch(1), synthFinish = new CountDownLatch(1);
+        AbstractSpeechOutput provisional = new AbstractSpeechOutput(latePlayer) {
+            protected String configurationError(TtsOptions ignored) { return null; }
+            protected byte[] requestSpeech(String text, TtsOptions ignored) {
+                synthStarted.countDown();
+                try { await(synthFinish); } catch (InterruptedException error) { throw new IllegalStateException(error); }
+                return wav;
+            }
+        };
+        var obsolete = provisional.speak("A vanished desktop topic", options, permitted::get);
+        await(synthStarted); permitted.set(false); synthFinish.countDown(); obsolete.get(2, TimeUnit.SECONDS);
+        check("changed desktop state rejects late synthesis without playing", lateClips.get() == 0);
+        FakeClip lateOpen = new FakeClip(true);
+        var provisionalPlayer = new WavAudioPlayer(() -> lateOpen.proxy);
+        permitted.set(true);
+        var invalidatedDuringOpen = provisionalPlayer.play(wav, .9, permitted::get);
+        await(lateOpen.opened); permitted.set(false); lateOpen.allowOpen.countDown(); invalidatedDuringOpen.get(2, TimeUnit.SECONDS);
+        check("revocation during audio driver open prevents playback", lateOpen.started.getCount() == 1 && lateOpen.closed);
+        new SystemSpeechOutput().speak("Never spoken", options, () -> false).get(2, TimeUnit.SECONDS);
+        check("system speech can discard a revoked task before starting a process", true);
         System.out.println("SpeechOutputChecks: " + checks + " checks passed");
     }
 

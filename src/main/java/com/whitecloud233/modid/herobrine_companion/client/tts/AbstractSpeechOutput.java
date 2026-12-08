@@ -16,13 +16,22 @@ abstract class AbstractSpeechOutput implements SpeechOutput {
 
     @Override
     public CompletableFuture<Void> speak(String text, TtsOptions options) {
+        return speak(text, options, () -> true);
+    }
+
+    @Override
+    public CompletableFuture<Void> speak(String text, TtsOptions options, java.util.function.BooleanSupplier allowed) {
+        if (!allowed.getAsBoolean()) return CompletableFuture.completedFuture(null);
         String error = configurationError(options);
         if (error != null) return CompletableFuture.failedFuture(new IllegalStateException(error));
         long ticket;
         synchronized (this) { ticket = this.generation; }
-        return CompletableFuture.supplyAsync(() -> requestSpeech(text, options)).thenCompose(audio -> {
+        return CompletableFuture.supplyAsync(() -> {
+            synchronized (this) { if (ticket != generation || !allowed.getAsBoolean()) return null; }
+            return requestSpeech(text, options);
+        }).thenCompose(audio -> {
             synchronized (this) {
-                return ticket == this.generation ? this.player.play(audio, options.volume())
+                return audio != null && ticket == this.generation && allowed.getAsBoolean() ? this.player.play(audio, options.volume(), allowed)
                         : CompletableFuture.completedFuture(null);
             }
         });

@@ -1,5 +1,7 @@
 package com.whitecloud233.modid.herobrine_companion.item;
 
+import com.whitecloud233.modid.herobrine_companion.desktop.DesktopDepartureService;
+import com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence;
 import com.whitecloud233.modid.herobrine_companion.entity.HeroEntity;
 import com.whitecloud233.modid.herobrine_companion.entity.logic.data.HeroWorldData;
 import net.minecraft.ChatFormatting;
@@ -49,6 +51,8 @@ public class SourceFlowItem extends Item {
     public static boolean performTeleportToHero(ServerPlayer serverPlayer) {
         ServerLevel serverLevel = serverPlayer.serverLevel();
         UUID playerUUID = serverPlayer.getUUID();
+        // Keep item use, packet requests and AI-triggered teleportation behind the same server-side guard.
+        if (DesktopDepartureService.active(serverPlayer.server, playerUUID)) return desktopUnavailable(serverPlayer);
         HeroWorldData data = HeroWorldData.get(serverLevel);
         UUID activeHeroId = data.getActiveHeroUUID(playerUUID);
 
@@ -56,6 +60,7 @@ public class SourceFlowItem extends Item {
             for (ServerLevel lvl : serverLevel.getServer().getAllLevels()) {
                 Entity entity = lvl.getEntity(activeHeroId);
                 if (entity instanceof HeroEntity hero && hero.isAlive()) {
+                    if (DesktopPresence.locked(hero)) return desktopUnavailable(serverPlayer);
                     serverPlayer.teleportTo(lvl, entity.getX(), entity.getY(), entity.getZ(), serverPlayer.getYRot(), serverPlayer.getXRot());
                     lvl.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
                     return true;
@@ -65,6 +70,8 @@ public class SourceFlowItem extends Item {
 
         GlobalPos lastKnownPos = data.getLastKnownHeroPos(playerUUID);
         if (lastKnownPos != null) {
+            // Stale position data must never make the private holding dimension a player destination.
+            if (DesktopPresence.DIMENSION.equals(lastKnownPos.dimension())) return desktopUnavailable(serverPlayer);
             ServerLevel targetLevel = serverLevel.getServer().getLevel(lastKnownPos.dimension());
             if (targetLevel != null) {
                 serverPlayer.teleportTo(targetLevel, lastKnownPos.pos().getX() + 0.5, lastKnownPos.pos().getY(), lastKnownPos.pos().getZ() + 0.5, serverPlayer.getYRot(), serverPlayer.getXRot());
@@ -74,6 +81,12 @@ public class SourceFlowItem extends Item {
         }
 
         serverPlayer.sendSystemMessage(Component.translatable("message.herobrine_companion.hero_not_found").withStyle(ChatFormatting.RED));
+        return false;
+    }
+
+    private static boolean desktopUnavailable(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("message.herobrine_companion.source_flow_desktop_unavailable")
+                .withStyle(ChatFormatting.RED));
         return false;
     }
 

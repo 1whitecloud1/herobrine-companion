@@ -40,6 +40,7 @@ public class StartChallengePacket {
 
             // 在 StartChallengePacket 的 handle 方法内部：
             if (entity instanceof HeroEntity hero) {
+                if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                 // 调用管理器正式开启 Boss 战
                 // [修复] 将 payload.challengeMode() 改为 this.challengeMode
                 HeroChallengeManager.startChallenge(hero, player, this.challengeMode);

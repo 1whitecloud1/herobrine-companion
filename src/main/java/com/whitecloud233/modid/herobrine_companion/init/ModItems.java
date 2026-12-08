@@ -30,6 +30,7 @@ public class ModItems {
     public static final RegistryObject<Item> SOURCE_CODE_FRAGMENT = ITEMS.register("source_code_fragment", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
 
     // ── 特殊物品 ──────────────────────────────────────────
+    public static final RegistryObject<EchoBowItem> ECHO_BOW = ITEMS.register("echo_bow", () -> new EchoBowItem(new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<MemoryShardItem> MEMORY_SHARD = ITEMS.register("memory_shard", () -> new MemoryShardItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<RecallStoneItem> RECALL_STONE = ITEMS.register("recall_stone", () -> new RecallStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final RegistryObject<SoulBoundPactItem> SOUL_BOUND_PACT = ITEMS.register("soul_bound_pact", () -> new SoulBoundPactItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));

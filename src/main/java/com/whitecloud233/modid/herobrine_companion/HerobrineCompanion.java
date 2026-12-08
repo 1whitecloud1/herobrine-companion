@@ -77,6 +77,7 @@ public class HerobrineCompanion {
             com.whitecloud233.modid.herobrine_companion.network.AgentFeatureChannel.register();
             com.whitecloud233.modid.herobrine_companion.network.CompanionGuideChannel.register();
             com.whitecloud233.modid.herobrine_companion.network.HeroContentChannel.register();
+            com.whitecloud233.modid.herobrine_companion.network.desktop.DesktopTravelChannel.register();
         });
 
         DebugLog.info(LOGGER, "DIRT BLOCK >> {}", ForgeRegistries.BLOCKS.getKey(Blocks.DIRT));

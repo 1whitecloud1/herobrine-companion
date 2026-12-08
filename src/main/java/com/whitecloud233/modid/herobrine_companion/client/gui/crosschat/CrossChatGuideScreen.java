@@ -16,11 +16,9 @@ public class CrossChatGuideScreen extends HeroPanelScreen {
     private static final int CONTENT_MARGIN = 16;
     private static final int BUTTON_HEIGHT = 20;
     private static final int SCROLL_STEP = 18;
-    private static final int BG = 0xEE2B2B2B;
-    private static final int BORDER = 0xFF555555;
-    private static final int TITLE = 0xFFD16D9E;
-    private static final int TEXT = 0xFFA9B7C6;
-    private static final int INFO = 0xFF6A8759;
+    private static final int TITLE = HeroTheme.LABEL;
+    private static final int TEXT = HeroTheme.TEXT;
+    private static final int INFO = HeroTheme.INFO;
 
     private final Screen previousScreen;
     private int scrollOffset;
@@ -102,7 +100,7 @@ public class CrossChatGuideScreen extends HeroPanelScreen {
             int barHeight = layout.contentBottom - layout.contentTop;
             int thumbHeight = Math.max(18, barHeight * barHeight / (barHeight + maxScroll));
             int thumbY = barTop + this.scrollOffset * (barHeight - thumbHeight) / maxScroll;
-            guiGraphics.fill(barX, barTop, barX + 3, layout.contentBottom, 0x40000000);
+            guiGraphics.fill(barX, barTop, barX + 3, layout.contentBottom, HeroTheme.SUNKEN);
             guiGraphics.fill(barX, thumbY, barX + 3, thumbY + thumbHeight, TITLE);
         }
 

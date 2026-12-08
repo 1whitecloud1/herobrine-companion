@@ -44,6 +44,7 @@ public final class CompatAbsentChecks {
         check(!HeroAWCompat.isLoaded(), "Armourer's Workshop integration is inactive");
         check(!HeroAWCompat.isAwItem(null), "AW item checks are safe without the add-on");
         check(!HeroAWCompat.openWardrobeFor(null), "No external wardrobe request is sent");
+        com.whitecloud233.modid.herobrine_companion.api.compat.HeroAWClientCompat.tickPreview(null);
         check(com.whitecloud233.modid.herobrine_companion.combat.poem.StandalonePoemController.standalone(),
                 "Standalone combat owns the pose without the add-on");
         check(com.whitecloud233.modid.herobrine_companion.entity.visual.HeroScytheComboLibrary.available(),

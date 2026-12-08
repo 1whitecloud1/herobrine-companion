@@ -10,10 +10,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Locale;
 
-/** 用户选定本地文件的有界读取，不联网、不扫描目录、不负责保存会话。 */
+/** Read the selected local document; model context is bounded separately. */
 public final class MemoryImportService {
-    public static final int MAX_FILE_BYTES = 524_288;
-
     private MemoryImportService() { }
 
     public record Document(String source, ImportedMemory memory) { }
@@ -27,10 +25,7 @@ public final class MemoryImportService {
             throw new IllegalArgumentException("Only .txt, .md and .json files are supported");
         }
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Select a regular local file");
-        if (Files.size(path) > MAX_FILE_BYTES) throw new IllegalArgumentException("File is larger than 512 KiB");
-        byte[] bytes;
-        try (var input = Files.newInputStream(path)) { bytes = input.readNBytes(MAX_FILE_BYTES + 1); }
-        if (bytes.length > MAX_FILE_BYTES) throw new IllegalArgumentException("File is larger than 512 KiB");
+        byte[] bytes = Files.readAllBytes(path);
         String text;
         try {
             text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)

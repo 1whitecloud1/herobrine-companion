@@ -35,6 +35,7 @@ public class OpenWardrobePacket {
                 // 在服务端获取对应的实体
                 Entity entity = player.level().getEntity(this.entityId);
                 if (entity instanceof HeroEntity hero) {
+                    if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence.locked(hero)) return;
                     // 让服务端为玩家打开装扮 Menu
                     NetworkHooks.openScreen(player,
                             new SimpleMenuProvider(

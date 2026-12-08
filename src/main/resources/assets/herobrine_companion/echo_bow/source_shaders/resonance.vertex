@@ -1,0 +1,73 @@
+// __multiversion__
+#include "vertexVersionCentroidUV.h"
+#include "uniformWorldConstants.h"
+attribute highp vec4 POSITION;
+attribute vec2 TEXCOORD_0;
+#ifdef USE_SKINNING
+attribute float BONEID_0;
+#ifdef NETEASE_SKINNING
+#include "uniformAnimationConstants.h"
+#elif defined(LARGE_VERTEX_SHADER_UNIFORMS)
+uniform MAT4 BONES[8];
+#else
+uniform MAT4 BONE;
+#endif
+#endif
+uniform highp vec4 EXTRA_ACTOR_UNIFORM1;
+uniform highp vec4 EXTRA_ACTOR_UNIFORM2;
+uniform highp vec4 EXTRA_ACTOR_UNIFORM3;
+
+vec4 trailAnchor() {
+#ifdef USE_SKINNING
+    #ifdef NETEASE_SKINNING
+        return GetBoneMatForNetease(int(BONEID_0)) * vec4(0.0, 0.0, 0.0, 1.0);
+    #elif defined(LARGE_VERTEX_SHADER_UNIFORMS)
+        return BONES[int(BONEID_0)] * vec4(0.0, 0.0, 0.0, 1.0);
+    #else
+        return BONE * vec4(0.0, 0.0, 0.0, 1.0);
+    #endif
+#else
+    return vec4(0.0, 0.0, 0.0, 1.0);
+#endif
+}
+
+// A world-space offset in the entity's local frame; WORLD may be mirrored.
+vec3 worldToLocal(vec3 offset) {
+    return vec3(
+        dot(WORLD[0].xyz, offset) / max(dot(WORLD[0].xyz, WORLD[0].xyz), 0.000001),
+        dot(WORLD[1].xyz, offset) / max(dot(WORLD[1].xyz, WORLD[1].xyz), 0.000001),
+        dot(WORLD[2].xyz, offset) / max(dot(WORLD[2].xyz, WORLD[2].xyz), 0.000001));
+}
+
+varying highp vec2 waveScale;   // half extent in blocks, about two screen pixels in half extents
+
+void main() {
+    uv = TEXCOORD_0;
+    vec4 anchor = trailAnchor();
+    float style = EXTRA_ACTOR_UNIFORM3.x;
+    float t = clamp(EXTRA_ACTOR_UNIFORM1.x / max(EXTRA_ACTOR_UNIFORM1.y, 0.001), 0.0, 1.0);
+    vec3 direction = EXTRA_ACTOR_UNIFORM2.xyz;
+    if (length(direction) < 0.0001) direction = vec3(0.0, 1.0, 0.0);
+    direction = normalize(direction);
+    // The release ring stands across the line of the shot and rides ahead with the
+    // arrow, so the archer sees it round the crosshair, not as a flash over the eye.
+    float release = 1.0 - step(0.5, style);
+    vec3 shift = direction * (1.3 + 1.6 * t) * release;
+    vec3 centre = (WORLD * anchor).xyz + shift;
+    vec3 toCamera = -centre;
+    if (length(toCamera) < 0.0001) toCamera = vec3(0.0, 0.0, 1.0);
+    vec3 normal = normalize(mix(normalize(toCamera), direction, release));
+    vec3 right = cross(vec3(0.0, 1.0, 0.0), normal);
+    if (length(right) < 0.0001) right = cross(vec3(1.0, 0.0, 0.0), normal);
+    right = normalize(right);
+    vec3 up = normalize(cross(normal, right));
+    float distance = length(centre);
+    // The landing sphere keeps its true radius (what is drawn is what is struck);
+    // the small flashes shrink when they go off beside the eye.
+    float near = max(smoothstep(0.6, 3.0, distance), step(1.5, style));
+    float extent = EXTRA_ACTOR_UNIFORM2.w * mix(0.35, 1.0, near);
+    vec2 q = uv * 2.0 - 1.0;
+    vec3 offset = shift + (right * q.x + up * q.y) * extent;
+    gl_Position = WORLDVIEWPROJ * (anchor + vec4(worldToLocal(offset), 0.0));
+    waveScale = vec2(extent, 0.0026 * max(distance, 0.3) / max(extent, 0.001));
+}

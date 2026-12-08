@@ -66,13 +66,12 @@ public class HeroActionList extends ObjectSelectionList<HeroActionList.ActionEnt
         int maxScroll = this.getMaxScroll();
         if (maxScroll > 0) {
             int scrollbarX = this.getScrollbarPosition();
-            // 计算滚动条高度
             int scrollbarHeight = Mth.clamp((int)((float)(height * height) / (float)this.getMaxPosition()), 32, height - 8);
             int scrollbarY = (int)this.getScrollAmount() * (height - scrollbarHeight) / maxScroll + y;
             if (scrollbarY < y) scrollbarY = y;
-            
-            guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, 0x40000000);
-            guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, 0xFFD700);
+
+            guiGraphics.fill(scrollbarX, y, scrollbarX + 4, y + height, HeroTheme.SUNKEN);
+            guiGraphics.fill(scrollbarX, scrollbarY, scrollbarX + 4, scrollbarY + scrollbarHeight, HeroTheme.LABEL);
         }
     }
     
@@ -90,15 +89,13 @@ public class HeroActionList extends ObjectSelectionList<HeroActionList.ActionEnt
 
         public ActionEntry(Supplier<Component> nameProvider, Button.OnPress action, Tooltip tooltip) {
             this.nameProvider = nameProvider;
-            
-            // [修改] 使用 HeroScreen.ThemedButton 替换原版 Button.builder
-            this.button = new HeroScreen.ThemedButton(
-                0, 
-                0, 
-                HeroActionList.this.getRowWidth(), 
-                20, 
-                nameProvider.get(), 
-                action, 
+            this.button = HeroTheme.button(
+                0,
+                0,
+                HeroActionList.this.getRowWidth(),
+                20,
+                nameProvider.get(),
+                action,
                 tooltip
             );
         }

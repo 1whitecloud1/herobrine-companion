@@ -5,6 +5,7 @@
   "refmap": "herobrine_companion.refmap.json",
   "plugin": "com.whitecloud233.modid.herobrine_companion.mixin.HerobrineCompanionMixinPlugin",
   "mixins": [
+    "EchoArrowEnchantmentMixin",
     "LivingEntityMixin",
     "PoemPlayerAttackMixin",
     "LivingEntitySpeechBubbleMixin",
@@ -21,6 +22,11 @@
     "LevelMixin"
   ],
   "client": [
+    "client.DesktopPetLifecycleMixin",
+    "client.DesktopLightingAccessor",
+    "client.EchoBowLivingRendererMixin",
+    "client.EchoBowHumanoidMixin",
+    "client.EchoBowHeldItemMixin",
     "client.BlendModeAccessor",
     "client.PoemOutlineFrameMixin",
     "client.PoemLivingRendererMixin",

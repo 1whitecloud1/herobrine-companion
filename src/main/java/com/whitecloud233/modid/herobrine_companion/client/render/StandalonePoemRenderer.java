@@ -53,9 +53,9 @@ public final class StandalonePoemRenderer {
     /**
      * 快速路径开关：只有当至少有一个 render 上下文处于激活状态时才可能为 true。
      *
-     * <p>这是 {@code renderLayer} 的 @Redirect 入口（每帧每个实体每个渲染层都会被拦截）的
+     * <p>这是 {@code renderLayer} 的包装入口（每帧每个实体每个渲染层都会被拦截）的
      * 第一道闸门。绝大多数游戏时间里没有任何诗之末连招在进行，此时这里一次 volatile 读
-     * 就能让调用者直接透传给原版 {@code layer.render}，省掉 ThreadLocal 读取、Deque 判空、
+     * 就能让调用者直接透传原有调用链，省掉 ThreadLocal 读取、Deque 判空、
      * peek 以及后续若干 instanceof / 矩阵运算。</p>
      *
      * <p>渲染线程是唯一写入方（push/pop 都在 Render thread），volatile 只保证可见性，
@@ -98,7 +98,7 @@ public final class StandalonePoemRenderer {
                 && PoemShaderCompat.shadersEnabled();
     }
 
-    /** renderLayer 快速路径判断：无任何激活上下文时调用方应直接走原版渲染。 */
+    /** renderLayer 快速路径判断：无任何激活上下文时调用方应直接走原有调用链。 */
     public static boolean hasActiveContext() { return contextActive; }
 
     public static float attackYaw(LivingEntity entity, float bodyYaw, float partial) {
@@ -182,21 +182,19 @@ public final class StandalonePoemRenderer {
         stack.popPose();
     }
 
-    /** Rotate capes, wings, shoulder pets and head attachments with their corresponding joint. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void renderLayer(RenderLayer layer, PoseStack stack, MultiBufferSource buffers, int light, LivingEntity entity,
-                                   float walk, float amount, float partial, float age, float yaw, float pitch) {
-        // [性能] 快速路径：没有任何激活的诗之末上下文时，直接透传原版渲染层。
+    /** Rotate attachments while preserving the caller's render/visibility operation. */
+    public static void renderLayer(RenderLayer<?, ?> layer, PoseStack stack, LivingEntity entity, Runnable render) {
+        // [性能] 快速路径：没有任何激活的诗之末上下文时，直接透传原有调用链。
         // 这个分支覆盖了绝大部分帧（配合 contextActive 的 volatile 读，开销接近零）。
         if (!contextActive) {
-            layer.render(stack, buffers, light, entity, walk, amount, partial, age, yaw, pitch);
+            render.run();
             return;
         }
         Context context = context();
         if (context.frame == null || context.entity != entity || entity != Minecraft.getInstance().player && entity.isInvisible()
                 || layer instanceof HumanoidArmorLayer || layer instanceof ItemInHandLayer
                 || layer instanceof HeroHeldItemLayer || layer instanceof HeroEyesLayer || layer instanceof HeroChargedLayer) {
-            layer.render(stack, buffers, light, entity, walk, amount, partial, age, yaw, pitch); return;
+            render.run(); return;
         }
         boolean head = layer instanceof CustomHeadLayer;
         int joint = PoemMotionLibrary.get().joint(head ? "Head" : "Chest");
@@ -206,7 +204,7 @@ public final class StandalonePoemRenderer {
         stack.pushPose();
         try {
             multiply(stack, warp);
-            layer.render(stack, buffers, light, entity, walk, amount, partial, age, yaw, pitch);
+            render.run();
         } finally { stack.popPose(); }
     }
 

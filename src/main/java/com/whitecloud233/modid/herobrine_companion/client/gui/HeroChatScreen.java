@@ -27,11 +27,10 @@ public class HeroChatScreen extends ChatScreen {
     @Override
     protected void init() {
         super.init();
-        this.localModelButton = this.addRenderableWidget(Button.builder(
-                        Component.translatable("gui.herobrine_companion.chat_screen.local_model_button"),
-                        button -> this.minecraft.setScreen(new LocalModelScreen(this)))
-                .bounds(Math.max(4, this.width / 2 - 82), 34, 164, 20)
-                .build());
+        this.localModelButton = this.addRenderableWidget(HeroTheme.button(
+                Math.max(4, this.width / 2 - 82), 34, 164, 20,
+                Component.translatable("gui.herobrine_companion.chat_screen.local_model_button"),
+                button -> this.minecraft.setScreen(new LocalModelScreen(this))));
         this.updateLocalModelPromptVisibility();
     }
 
@@ -77,12 +76,16 @@ public class HeroChatScreen extends ChatScreen {
 
         this.refreshCachedTexts();
 
-        guiGraphics.drawCenteredString(this.font, this.cachedTitle, this.width / 2, 6, 0xFFFFFF);
-        guiGraphics.drawCenteredString(this.font, this.cachedHint, this.width / 2, 18, 0xA9B7C6);
+        int bannerW = Math.min(this.width - 16,
+                Math.max(220, Math.max(this.font.width(this.cachedTitle), this.font.width(this.cachedHint)) + 24));
+        int bannerX = (this.width - bannerW) / 2;
+        HeroTheme.plainPanel(guiGraphics, bannerX, 3, bannerW, 28, HeroTheme.BG_MAIN_TRANSLUCENT);
+        guiGraphics.drawCenteredString(this.font, this.cachedTitle, this.width / 2, 7, HeroTheme.TEXT_BRIGHT);
+        guiGraphics.drawCenteredString(this.font, this.cachedHint, this.width / 2, 18, HeroTheme.LABEL);
         if (this.localModelButton != null && this.localModelButton.visible) {
             guiGraphics.drawCenteredString(this.font,
                     Component.translatable("gui.herobrine_companion.chat_screen.local_model_prompt"),
-                    this.width / 2, 58, 0xFFD37F);
+                    this.width / 2, 58, HeroTheme.CAUTION);
         }
     }
 }

@@ -32,6 +32,7 @@ public final class BattleModeService {
             return BattleModePolicy.Result.UNAVAILABLE;
         }
 
+        if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence.locked(hero)) return BattleModePolicy.Result.UNAVAILABLE;
         BattleModePolicy.Result result = BattleModePolicy.evaluate(
                 new BattleModePolicy.State(hero.getOwnerUUID(), requester, hero.getTrustLevel(), trustThreshold(),
                         hero.isBattleModeActive(), hero.isAlive() && !hero.isRemoved(),

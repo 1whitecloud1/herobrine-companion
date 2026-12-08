@@ -46,7 +46,7 @@ public class TtsSettingsScreen extends Screen {
     private static final int COL_LABEL = HeroTheme.TEXT;
     private static final int COL_HINT = HeroTheme.INFO;
     private static final int COL_WARN = HeroTheme.WARN;
-    private static final int COL_OK = 0xFF55D67A;
+    private static final int COL_OK = HeroTheme.GOOD;
 
     private static final double[] SPEED_CHOICES = {0.75D, 1.0D, 1.25D, 1.5D, 2.0D};
     private static final double[] VOLUME_CHOICES = {0.3D, 0.6D, 0.8D, 1.0D};

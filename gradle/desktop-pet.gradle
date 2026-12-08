@@ -1,0 +1,107 @@
+sourceSets {
+    desktopChecks {
+        java.setSrcDirs(['src/test/java'])
+        java.include '**/tts/**/*Checks.java'
+        java.include '**/desktop/**/*Checks.java', '**/DesktopConversationChecks.java', '**/AIChatContextChecks.java', '**/ConversationImportChecks.java', '**/AIArchitectureChecks.java', '**/LocalModelConnectionChecks.java', '**/AgentFeedbackChecks.java', '**/SourceFixturesChecks.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath + configurations.desktopChecksRuntimeClasspath
+    }
+}
+sourceSets.regression.java.exclude '**/desktop/**/*Checks.java', '**/DesktopConversationChecks.java'
+dependencies {
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { module ->
+        desktopChecksRuntimeOnly "org.lwjgl:${module}:3.3.1:natives-windows"
+    }
+}
+[
+        verifyDesktopCore: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopCoreChecks',
+        verifyDesktopDialogue: 'com.whitecloud233.modid.herobrine_companion.client.desktop.dialogue.DesktopDialogueChecks',
+        verifyDesktopDialogueExperience: 'com.whitecloud233.modid.herobrine_companion.client.desktop.dialogue.DesktopDialogueExperienceChecks',
+        verifyDesktopSpeech: 'com.whitecloud233.modid.herobrine_companion.client.tts.SpeechOutputChecks',
+        verifyDesktopSpeechLifecycle: 'com.whitecloud233.modid.herobrine_companion.client.tts.ProactiveSpeechChecks',
+        verifyDesktopOccupancy: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopOccupancyChecks',
+        verifyDesktopOccupancyNative: 'com.whitecloud233.modid.herobrine_companion.client.desktop.window.DesktopOccupancyNativeChecks',
+        verifyDesktopAwareness: 'com.whitecloud233.modid.herobrine_companion.client.desktop.awareness.DesktopAwarenessChecks',
+        verifyDesktopAwarenessNative: 'com.whitecloud233.modid.herobrine_companion.client.desktop.window.DesktopAwarenessNativeChecks',
+        verifyDesktopAnimations: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopAnimationChecks',
+        verifyDesktopBehavior: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopBehaviorChecks',
+        verifyDesktopMicroInteractions: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopMicroInteractionChecks',
+        verifyDesktopClickInteractions: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopClickInteractionChecks',
+        verifyDesktopInteractions: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopInteractionChecks',
+        verifyDesktopSpatial: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopSpatialChecks',
+        verifyHeroJointGeometry: 'com.whitecloud233.modid.herobrine_companion.client.desktop.render.HeroJointGeometryChecks',
+        verifyDesktopPlatforms: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopPlatformChecks',
+        verifyDesktopCrossing: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopCrossingChecks',
+        verifyDesktopProjection: 'com.whitecloud233.modid.herobrine_companion.client.desktop.render.DesktopProjectionChecks',
+        verifyDesktopArchitecture: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopArchitectureChecks',
+        verifyDesktopSharedAiArchitecture: 'com.whitecloud233.modid.herobrine_companion.architecture.AIArchitectureChecks',
+        verifyDesktopLocalModelRegression: 'com.whitecloud233.modid.herobrine_companion.client.service.LocalModelConnectionChecks',
+        verifyDesktopAgentFeedback: 'com.whitecloud233.modid.herobrine_companion.client.service.AgentFeedbackChecks',
+        verifyDesktopConversation: 'com.whitecloud233.modid.herobrine_companion.client.service.DesktopConversationChecks',
+        verifyDesktopAiContext: 'com.whitecloud233.modid.herobrine_companion.client.service.AIChatContextChecks',
+        verifyDesktopConversationImport: 'com.whitecloud233.modid.herobrine_companion.client.service.ConversationImportChecks',
+        verifyDesktopNative: 'com.whitecloud233.modid.herobrine_companion.client.desktop.window.DesktopNativeChecks',
+        verifyDesktopPlatformNative: 'com.whitecloud233.modid.herobrine_companion.client.desktop.window.DesktopWindowPlatformNativeChecks',
+        verifyDesktopShader: 'com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopShaderChecks'
+].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('desktopChecksClasses')
+        mainClass = entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+        classpath = sourceSets.desktopChecks.runtimeClasspath
+        args projectDir.absolutePath
+    }
+}
+tasks.named('check') {
+    dependsOn 'verifyDesktopDialogue', 'verifyDesktopDialogueExperience'
+    dependsOn 'verifyDesktopMicroInteractions', 'verifyDesktopClickInteractions'
+    dependsOn 'verifyDesktopSpeech', 'verifyDesktopSpeechLifecycle'
+    dependsOn 'verifyDesktopCore', 'verifyDesktopAnimations', 'verifyDesktopBehavior', 'verifyDesktopInteractions', 'verifyHeroJointGeometry', 'verifyDesktopPlatforms', 'verifyDesktopCrossing', 'verifyDesktopProjection', 'verifyDesktopConversation', 'verifyDesktopAiContext',
+            'verifyDesktopConversationImport', 'verifyDesktopArchitecture', 'verifyDesktopSharedAiArchitecture',
+            'verifyDesktopLocalModelRegression', 'verifyDesktopAgentFeedback', 'verifyDesktopSpatial', 'verifyDesktopAwareness', 'verifyDesktopOccupancy'
+}
+
+if (providers.gradleProperty('desktopPetServerSmoke').map { it.toBoolean() }.getOrElse(false)) {
+    minecraft.runs.gameTestServer {
+        workingDirectory project.file('.codex-tmp/desktop-pet-server')
+    }
+}
+
+if (providers.gradleProperty('desktopPetSmoke').map { it.toBoolean() }.getOrElse(false)) {
+    sourceSets {
+        desktopClientSmoke {
+            java.setSrcDirs(['src/desktoptest/java'])
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+    def smokeName = providers.gradleProperty('desktopPetSmokeName').orElse('desktop-pet').get()
+    if (!(smokeName ==~ /[a-zA-Z0-9_-]+/)) throw new GradleException('Invalid desktop smoke name')
+    def gameDir = project.file(".codex-tmp/${smokeName}-client")
+    def outputDir = project.file("build/reports/${smokeName}")
+    def report = new File(outputDir, 'client-smoke.txt')
+    minecraft.runs.client {
+        workingDirectory gameDir
+        property 'desktop.pet.smoke.output', outputDir.absolutePath
+        property 'desktop.pet.smoke.fullscreen', providers.gradleProperty('desktopPetFullscreenSmoke').orElse('false').get()
+        property 'desktop.pet.smoke.uiOnly', providers.gradleProperty('desktopPetUiSmoke').orElse('false').get()
+        property 'desktop.pet.smoke.dialogue', providers.gradleProperty('desktopPetDialogueSmoke').orElse('false').get()
+        property 'desktop.pet.smoke.dialogueExperience', providers.gradleProperty('desktopPetDialogueExperienceSmoke').orElse('false').get()
+        property 'desktop.pet.smoke.travelRules', providers.gradleProperty('desktopPetTravelRulesSmoke').orElse('false').get()
+        mods { "${mod_id}" { source sourceSets.desktopClientSmoke } }
+    }
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        doFirst {
+            gameDir.mkdirs()
+            def options = new File(gameDir, 'options.txt')
+            if (!options.exists()) options.setText('lang:en_us\nrenderDistance:2\nsimulationDistance:5\nmaxFps:30\npauseOnLostFocus:false\nguiScale:2\nonboardAccessibility:false\n', 'UTF-8')
+            report.parentFile.mkdirs()
+            report.setText('pending', 'UTF-8')
+        }
+        doLast {
+            if (!report.exists() || report.getText('UTF-8') != 'passed')
+                throw new GradleException('Desktop client smoke failed: ' + (report.exists() ? report.getText('UTF-8') : 'missing report'))
+        }
+    }
+}

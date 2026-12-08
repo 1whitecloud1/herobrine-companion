@@ -1,5 +1,6 @@
 package com.whitecloud233.modid.herobrine_companion.config;
 
+import com.whitecloud233.modid.herobrine_companion.client.gui.HeroTheme;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -19,13 +20,13 @@ import java.util.function.Consumer;
 /** Theme and editor-specific policy around Minecraft's multiline editing/layout model. */
 public class MultilineTextEditor extends AbstractWidget {
     private static final int PADDING = 4;
-    private static final int BACKGROUND_COLOR = 0xFF1E1E1E;
-    private static final int BORDER_COLOR = 0xFF555555;
-    private static final int FOCUSED_BORDER_COLOR = 0xFF6A9FB5;
-    private static final int TEXT_COLOR = 0xFFE6E6E6;
-    private static final int PLACEHOLDER_COLOR = 0xFF7A7A7A;
-    private static final int SELECTION_COLOR = 0x805A8DDE;
-    private static final int CURSOR_COLOR = 0xFFFFFFFF;
+    private static final int BACKGROUND_COLOR = HeroTheme.SUNKEN;
+    private static final int BORDER_COLOR = HeroTheme.BORDER;
+    private static final int FOCUSED_BORDER_COLOR = HeroTheme.FOCUS;
+    private static final int TEXT_COLOR = HeroTheme.TEXT_BRIGHT;
+    private static final int PLACEHOLDER_COLOR = HeroTheme.DISABLED;
+    private static final int SELECTION_COLOR = 0x801448FF;
+    private static final int CURSOR_COLOR = HeroTheme.TEXT_BRIGHT;
 
     private final Font font;
     private EditorTextField textField;
@@ -149,7 +150,7 @@ public class MultilineTextEditor extends AbstractWidget {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return false;
+        if (!this.active || button != 0) return false;
         boolean inside = this.isMouseOver(mouseX, mouseY);
         this.setFocused(inside);
         this.draggingSelection = inside;

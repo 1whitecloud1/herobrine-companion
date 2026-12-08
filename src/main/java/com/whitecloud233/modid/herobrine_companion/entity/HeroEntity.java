@@ -104,6 +104,8 @@ public class HeroEntity extends PathfinderMob implements Merchant {
     public static final EntityDataAccessor<Integer> BATTLE_COMBO_STEP = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer> BATTLE_ACTION_SERIAL = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer> BATTLE_POEM_MOVE = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
+    public static final EntityDataAccessor<Integer> DESKTOP_PHASE = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
+    public static final EntityDataAccessor<Integer> DESKTOP_START_TICK = SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
 
     public static final int BATTLE_ACTION_IDLE = 0;
     public static final int BATTLE_ACTION_APPROACH = 1;
@@ -254,6 +256,7 @@ public class HeroEntity extends PathfinderMob implements Merchant {
 
     @Override
     public void tick() {
+        if (!level().isClientSide && com.whitecloud233.modid.herobrine_companion.desktop.DesktopDepartureService.interceptTick(this)) return;
         super.tick();
         if (this.isRemoved()) return;
         this.challengePresentation.tickAfterimages();
@@ -325,6 +328,7 @@ public class HeroEntity extends PathfinderMob implements Merchant {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (com.whitecloud233.modid.herobrine_companion.desktop.DesktopPresence.locked(this)) return InteractionResult.FAIL;
         // 【新增】：核心权限拦截逻辑
         UUID owner = this.getOwnerUUID();
         // 如果这个 Hero 已经绑定了主人，且正在右键的玩家不是主人
@@ -514,6 +518,8 @@ public class HeroEntity extends PathfinderMob implements Merchant {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
+        this.entityData.define(DESKTOP_PHASE, 0);
+        this.entityData.define(DESKTOP_START_TICK, 0);
         this.entityData.define(IS_FLOATING, false);
         this.entityData.define(IS_GROUND_WALKING, false);
         this.entityData.define(TRUST_LEVEL, 0);

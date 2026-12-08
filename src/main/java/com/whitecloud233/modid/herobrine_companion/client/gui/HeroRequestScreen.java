@@ -96,16 +96,20 @@ public class HeroRequestScreen extends HeroPanelScreen {
         int questCount = this.quests.size();
         if (questCount > 1) {
             // Previous Quest Button
-            this.addRenderableWidget(new Button.Builder(Component.literal("<"), button -> {
-                currentQuestIndex = (currentQuestIndex - 1 + questCount) % questCount;
-                refreshAcceptState();
-            }).bounds(startX - 25, centerY - 10, 20, 20).build());
+            this.addRenderableWidget(HeroTheme.button(
+                    startX - 25, centerY - 10, 20, 20,
+                    Component.literal("<"), button -> {
+                        currentQuestIndex = (currentQuestIndex - 1 + questCount) % questCount;
+                        refreshAcceptState();
+                    }));
 
             // Next Quest Button
-            this.addRenderableWidget(new Button.Builder(Component.literal(">"), button -> {
-                currentQuestIndex = (currentQuestIndex + 1) % questCount;
-                refreshAcceptState();
-            }).bounds(startX + p.width() + 5, centerY - 10, 20, 20).build());
+            this.addRenderableWidget(HeroTheme.button(
+                    startX + p.width() + 5, centerY - 10, 20, 20,
+                    Component.literal(">"), button -> {
+                        currentQuestIndex = (currentQuestIndex + 1) % questCount;
+                        refreshAcceptState();
+                    }));
         }
         refreshAcceptState();
     }
@@ -158,14 +162,14 @@ public class HeroRequestScreen extends HeroPanelScreen {
 
         HeroQuestRegistry.Definition quest = currentQuest();
 
-        guiGraphics.drawString(this.font, Component.translatable(quest.nameKey()), textX, textY, 0xFFFFC66D, false);
+        guiGraphics.drawString(this.font, Component.translatable(quest.nameKey()), textX, textY, HeroTheme.LABEL, false);
         textY += 15;
 
         String desc = Component.translatable(quest.descKey()).getString();
         guiGraphics.drawWordWrap(this.font, Component.literal(desc), textX, textY, p.width() - 30, COL_TEXT);
 
         textY += 45;
-        guiGraphics.drawString(this.font, Component.translatable("gui.herobrine_companion.request_reward"), textX, textY, 0xFF6A8759, false);
+        guiGraphics.drawString(this.font, Component.translatable("gui.herobrine_companion.request_reward"), textX, textY, HeroTheme.INFO, false);
         textY += 12;
 
         // 奖励文本来自注册表翻译键，按行拆分绘制
@@ -179,7 +183,7 @@ public class HeroRequestScreen extends HeroPanelScreen {
         long remaining = cooldownRemaining(quest.id());
         if (remaining > 0) {
             long[] parts = splitRemaining(remaining);
-            guiGraphics.drawString(this.font, Component.translatable("gui.herobrine_companion.quest_cooldown_line", parts[0], parts[1]), textX + 5, textY, 0xFFC75450, false);
+            guiGraphics.drawString(this.font, Component.translatable("gui.herobrine_companion.quest_cooldown_line", parts[0], parts[1]), textX + 5, textY, HeroTheme.WARN, false);
         }
 
         guiGraphics.disableScissor();

@@ -91,6 +91,9 @@ public final class MultilineEditorChecks {
         check("nonpositive max retains minimum one", editor.getValue().length() == 1);
         check("normalization retains allowed tabs", "a\nb\nc\td".equals(MultilineTextEditor.sanitizeFragment("a\r\nb\rc\td")));
         check("null input normalized", MultilineTextEditor.sanitizeFragment(null).isEmpty());
+        editor.active = false;
+        editor.setFocused(false);
+        check("read-only preview cannot gain edit focus", !editor.mouseClicked(8, 8, 0) && !editor.isFocused());
         System.out.println("MultilineEditorChecks: " + checks + " checks passed");
     }
     private static final class FixedFont extends Font {

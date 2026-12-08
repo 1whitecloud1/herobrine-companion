@@ -160,6 +160,10 @@ public class HeroChallengeManager {
     }
 
     public static void endChallenge(HeroEntity hero, boolean playerWon) {
+        // The timer and the collapse acknowledgement can settle the same victory.
+        // Resolve its recipient before clearing the arena lock and consume the active session once.
+        if (playerWon && (hero.level().isClientSide || !ChallengeSession.isHeroInChallenge(hero))) return;
+        ServerPlayer winner = playerWon ? resolveChallengePlayer(hero) : null;
         hero.getEntityData().set(HeroEntity.IS_CHALLENGE_ACTIVE, false);
         hero.getEntityData().set(HeroEntity.CHALLENGE_TICKS, 0);
         hero.getPersistentData().putBoolean(NbtKeys.HERO_IN_CHALLENGE, false);
@@ -187,13 +191,14 @@ public class HeroChallengeManager {
         }
         if (playerWon && !hero.level().isClientSide) {
             hero.level().playSound(null, hero.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1.0f, 1.0f);
-            ServerPlayer challengePlayer = resolveChallengePlayer(hero);
+            ServerPlayer challengePlayer = winner;
             if (challengePlayer != null) {
                 clearPlayerChallengeFlags(challengePlayer);
                 challengePlayer.sendSystemMessage(Component.translatable("message.herobrine_companion.challenge_victory").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 hero.increaseTrust(5);
 
                 returnToSavedDimension(hero, challengePlayer);
+                ChallengeVictoryRewards.grant(challengePlayer);
             }
         }
     }

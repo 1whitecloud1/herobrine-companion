@@ -179,7 +179,10 @@ public final class AgentFeedbackChecks {
             static boolean performSummonOrTeleport(Level world, ServerPlayer player, Object pos) { return true; }
         }
         static class HeroSummonTool { static final String ID="hero_summon_to_player"; }
-        static class Component { static Object translatable(String key) { return key; } }
+        record Component(String key) {
+            static Component translatable(String key) { return new Component(key); }
+            String getString() { return key; }
+        }
         static class ModStructures { static final Object END_RING_DIMENSION_KEY = new Object(); }
         enum AgentIntention { REMEDIATE, INVESTIGATE }
         record Classification(AgentIntention intention) {
@@ -252,6 +255,9 @@ public final class AgentFeedbackChecks {
             check(getDynamicGameData().contains("minecraft:pig"), "new entities appear on next request");
             mc.player.cheats = false;
             check(getDynamicGameData().contains("minecraft:pig"), "perception remains available without command permission");
+            String desktop = getDynamicGameData(true);
+            check(desktop.contains("GAME-RELAYED STATE") && desktop.contains("16.0/20.0"), "Desktop health is relayed from the game");
+            check(!desktop.contains("minecraft:pig") && !desktop.contains("Entities within 20 blocks"), "Game entities are not desktop surroundings");
             mc.player.connection = null;
             check(getDynamicGameData().isEmpty(), "disconnected client must not reuse last world's facts");
             return checks;
@@ -267,6 +273,8 @@ public final class AgentFeedbackChecks {
             Connection connection = new Connection(); boolean cheats = true;
             Player() { super("test:player", 0); }
             boolean hasPermissions(int permission) { return cheats; }
+            float getHealth() { return 16; }
+            float getMaxHealth() { return 20; }
         }
         static class Level {
             List<Entity> entities = new ArrayList<>();

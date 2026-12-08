@@ -43,14 +43,28 @@ final class AIGameContextSupport {
         if (mc.player == null || mc.level == null) {
             return "";
         }
+        var desktop = com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopPetController.get();
+        if (desktop.active()) return HeroSpeechStyle.promptFor(desktop.departureMindState());
         HeroEntity hero = findPerceivedHero(mc);
         return hero == null ? "" : HeroSpeechStyle.promptFor(hero.getMindState());
     }
 
     static String getDynamicGameData() {
+        return getDynamicGameData(false);
+    }
+
+    static String getDynamicGameData(boolean desktopBody) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return "";
-        StringBuilder data = new StringBuilder("\n\n[System Inject: Current World Data]:\n");
+        StringBuilder data = new StringBuilder(desktopBody
+                ? "\n\n[GAME-RELAYED STATE — not your desktop surroundings]:\n"
+                : "\n\n[System Inject: Current World Data]:\n");
+        if (desktopBody) {
+            data.append("The player is still in Minecraft. Your presence and posture come only from PRESENCE. Game entities below are near the PLAYER, never near your desktop body. No world tools are available.\n");
+            data.append("Player health: ").append(mc.player.getHealth()).append('/').append(mc.player.getMaxHealth()).append('\n');
+            appendPlayerEquipment(data, mc.player);
+            return data.toString();
+        }
         data.append("- Player Permission: ").append(mc.player.hasPermissions(2) ? "[Cheats Enabled] (Can use tools freely).\n" : "[Cheats Disabled] (CANNOT use physical alteration tools. Decline gently if asked).\n");
         data.append("- Available Dimensions: ");
         for (ResourceKey<Level> levelKey : mc.player.connection.levels()) data.append(levelKey.location()).append(", ");
@@ -161,6 +175,10 @@ final class AIGameContextSupport {
         }
         HeroEntity hero = findPerceivedHero(mc);
         if (hero == null) {
+            if (com.whitecloud233.modid.herobrine_companion.client.desktop.DesktopPetController.get().away()) {
+                data.append("  * (You have left the Minecraft world for the desktop. Your server-owned identity and outfit are paused until your return. Do not claim a second body remains nearby.)\n");
+                return;
+            }
             data.append("  * (Your physical body is not loaded in the current area — you can only feel your attire when it is near.)\n");
             return;
         }

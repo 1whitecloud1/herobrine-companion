@@ -59,8 +59,12 @@ public final class WavAudioPlayer {
     private record Playback(Clip clip, CompletableFuture<Void> finished) { }
 
     public CompletableFuture<Void> play(byte[] wavBytes, double volume) {
+        return play(wavBytes, volume, () -> true);
+    }
+
+    public CompletableFuture<Void> play(byte[] wavBytes, double volume, java.util.function.BooleanSupplier allowed) {
         long ticket = this.generation.get();
-        return CompletableFuture.runAsync(() -> playBlocking(wavBytes, volume, ticket), this.executor);
+        return CompletableFuture.runAsync(() -> playBlocking(wavBytes, volume, ticket, allowed), this.executor);
     }
 
     public boolean isPlaying() {
@@ -128,12 +132,12 @@ public final class WavAudioPlayer {
     }
 
     /** 先注册终止监听再 start，避免异步启动尚未 isRunning 时被错误关闭。 */
-    private void playBlocking(byte[] wavBytes, double volume, long ticket) {
+    private void playBlocking(byte[] wavBytes, double volume, long ticket, java.util.function.BooleanSupplier allowed) {
         Clip clip = null;
         Playback playback = null;
         LineListener listener = null;
         try (AudioInputStream stream = AudioSystem.getAudioInputStream(new ByteArrayInputStream(wavBytes))) {
-            if (ticket != this.generation.get()) return;
+            if (ticket != this.generation.get() || !allowed.getAsBoolean()) return;
             clip = this.clipFactory.create();
             CompletableFuture<Void> finished = new CompletableFuture<>();
             listener = event -> {
@@ -146,7 +150,7 @@ public final class WavAudioPlayer {
             applyVolume(clip, volume);
             playback = new Playback(clip, finished);
             synchronized (this.playbackLock) {
-                if (ticket != this.generation.get()) return;
+                if (ticket != this.generation.get() || !allowed.getAsBoolean()) return;
                 this.activeClip.set(playback);
                 clip.start();
             }

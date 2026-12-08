@@ -1,6 +1,7 @@
 package com.whitecloud233.modid.herobrine_companion.client.gui;
 
 import com.google.gson.Gson;
+import com.whitecloud233.modid.herobrine_companion.config.ThemedEditBox;
 import com.whitecloud233.modid.herobrine_companion.util.AtomicFiles;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -120,25 +121,29 @@ public class HeroPoseScreen extends HeroPanelScreen {
         int bottomY = this.height - 25;
 
         // --- 初始化主界面按钮 ---
-        btnSavePose = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.save_pose"), button -> {
-            PacketHandler.sendToServer(new SavePosePacket(this.entityId, true, this.dummyHero.customPoseAngles));
-            applyPoseToRealEntity(true);
-            this.minecraft.setScreen(new HeroScreen(this.entityId));
-        }).bounds(centerX - 45, bottomY, 90, 20).build());
+        btnSavePose = this.addRenderableWidget(HeroTheme.button(
+                centerX - 45, bottomY, 90, 20,
+                Component.translatable("gui.herobrine_companion.save_pose"), button -> {
+                    PacketHandler.sendToServer(new SavePosePacket(this.entityId, true, this.dummyHero.customPoseAngles));
+                    applyPoseToRealEntity(true);
+                    this.minecraft.setScreen(new HeroScreen(this.entityId));
+                }));
 
-        btnClearPose = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.clear_pose"), button -> {
-            PacketHandler.sendToServer(new SavePosePacket(this.entityId, false, new float[10][3]));
-            applyPoseToRealEntity(false);
-            this.minecraft.setScreen(new HeroScreen(this.entityId));
-        }).bounds(centerX + 55, bottomY, 90, 20).build());
+        btnClearPose = this.addRenderableWidget(HeroTheme.dangerButton(
+                centerX + 55, bottomY, 90, 20,
+                Component.translatable("gui.herobrine_companion.clear_pose"), button -> {
+                    PacketHandler.sendToServer(new SavePosePacket(this.entityId, false, new float[10][3]));
+                    applyPoseToRealEntity(false);
+                    this.minecraft.setScreen(new HeroScreen(this.entityId));
+                }));
 
         partButtons.clear();
         for (int i = 0; i < partKeys.length; i++) {
             final int partIndex = i;
-            Button btn = Button.builder(Component.translatable(partKeys[i]), button -> {
+            Button btn = HeroTheme.button(10, 0, 85, 20, Component.translatable(partKeys[i]), button -> {
                 this.selectedPart = partIndex;
                 updateSlidersToCurrentPart();
-            }).bounds(10, 0, 85, 20).build();
+            });
             partButtons.add(btn);
         }
 
@@ -147,66 +152,78 @@ public class HeroPoseScreen extends HeroPanelScreen {
         sliderY = this.addRenderableWidget(new PoseSlider(rightPanelX, 65, 120, 20, "gui.herobrine_companion.pose.rot_y", 1));
         sliderZ = this.addRenderableWidget(new PoseSlider(rightPanelX, 90, 120, 20, "gui.herobrine_companion.pose.rot_z", 2));
 
-        btnResetPart = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.pose.reset_part"), button -> {
-            this.dummyHero.customPoseAngles[selectedPart][0] = 0;
-            this.dummyHero.customPoseAngles[selectedPart][1] = 0;
-            this.dummyHero.customPoseAngles[selectedPart][2] = 0;
-            updateSlidersToCurrentPart();
-        }).bounds(rightPanelX, 115, 120, 20).build());
+        btnResetPart = this.addRenderableWidget(HeroTheme.dangerButton(
+                rightPanelX, 115, 120, 20,
+                Component.translatable("gui.herobrine_companion.pose.reset_part"), button -> {
+                    this.dummyHero.customPoseAngles[selectedPart][0] = 0;
+                    this.dummyHero.customPoseAngles[selectedPart][1] = 0;
+                    this.dummyHero.customPoseAngles[selectedPart][2] = 0;
+                    updateSlidersToCurrentPart();
+                }));
 
         // 进入预设管理页面的按钮
-        btnOpenPresets = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.pose.manage_presets"), button -> {
-            this.isPresetMenuOpen = true;
-            updateUIVisibility();
-        }).bounds(rightPanelX, 150, 120, 20).build());
+        btnOpenPresets = this.addRenderableWidget(HeroTheme.button(
+                rightPanelX, 150, 120, 20,
+                Component.translatable("gui.herobrine_companion.pose.manage_presets"), button -> {
+                    this.isPresetMenuOpen = true;
+                    updateUIVisibility();
+                }));
 
         // --- 初始化预设页面按钮 (初始隐藏) ---
         loadPresetsFromFile();
 
-        presetNameBox = new EditBox(this.font, centerX - 100, this.height - 85, 200, 16, Component.literal("Preset Name"));
+        presetNameBox = new ThemedEditBox(this.font, centerX - 100, this.height - 85, 200, 16, Component.literal("Preset Name"));
         presetNameBox.setMaxLength(30);
         this.addRenderableWidget(presetNameBox);
 
-        btnSavePreset = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.pose.save_preset"), button -> {
-            String name = presetNameBox.getValue().trim();
-            if (!name.isEmpty()) {
-                float[][] copy = new float[10][3];
-                for (int i = 0; i < 10; i++) System.arraycopy(dummyHero.customPoseAngles[i], 0, copy[i], 0, 3);
-                savedPresets.put(name, copy);
-                if (!presetNames.contains(name)) presetNames.add(name);
-                selectedPresetIndex = presetNames.indexOf(name);
-                savePresetsToFile();
-                refreshPresetButtons();
-                presetNameBox.setValue("");
-            }
-        }).bounds(centerX - 100, this.height - 60, 60, 20).build());
+        btnSavePreset = this.addRenderableWidget(HeroTheme.button(
+                centerX - 100, this.height - 60, 60, 20,
+                Component.translatable("gui.herobrine_companion.pose.save_preset"), button -> {
+                    String name = presetNameBox.getValue().trim();
+                    if (!name.isEmpty()) {
+                        float[][] copy = new float[10][3];
+                        for (int i = 0; i < 10; i++) System.arraycopy(dummyHero.customPoseAngles[i], 0, copy[i], 0, 3);
+                        savedPresets.put(name, copy);
+                        if (!presetNames.contains(name)) presetNames.add(name);
+                        selectedPresetIndex = presetNames.indexOf(name);
+                        savePresetsToFile();
+                        refreshPresetButtons();
+                        presetNameBox.setValue("");
+                    }
+                }));
 
-        btnLoadPreset = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.pose.load_preset"), button -> {
-            if (selectedPresetIndex >= 0 && selectedPresetIndex < presetNames.size()) {
-                String name = presetNames.get(selectedPresetIndex);
-                float[][] saved = savedPresets.get(name);
-                if (saved != null) {
-                    for (int i = 0; i < 10; i++) System.arraycopy(saved[i], 0, dummyHero.customPoseAngles[i], 0, 3);
-                    updateSlidersToCurrentPart();
-                }
-            }
-        }).bounds(centerX - 35, this.height - 60, 65, 20).build());
+        btnLoadPreset = this.addRenderableWidget(HeroTheme.button(
+                centerX - 35, this.height - 60, 65, 20,
+                Component.translatable("gui.herobrine_companion.pose.load_preset"), button -> {
+                    if (selectedPresetIndex >= 0 && selectedPresetIndex < presetNames.size()) {
+                        String name = presetNames.get(selectedPresetIndex);
+                        float[][] saved = savedPresets.get(name);
+                        if (saved != null) {
+                            for (int i = 0; i < 10; i++) System.arraycopy(saved[i], 0, dummyHero.customPoseAngles[i], 0, 3);
+                            updateSlidersToCurrentPart();
+                        }
+                    }
+                }));
 
-        btnDeletePreset = this.addRenderableWidget(Button.builder(Component.translatable("gui.herobrine_companion.pose.delete_preset"), button -> {
-            if (selectedPresetIndex >= 0 && selectedPresetIndex < presetNames.size()) {
-                String name = presetNames.get(selectedPresetIndex);
-                savedPresets.remove(name);
-                presetNames.remove(selectedPresetIndex);
-                selectedPresetIndex = -1;
-                savePresetsToFile();
-                refreshPresetButtons();
-            }
-        }).bounds(centerX + 35, this.height - 60, 65, 20).build());
+        btnDeletePreset = this.addRenderableWidget(HeroTheme.dangerButton(
+                centerX + 35, this.height - 60, 65, 20,
+                Component.translatable("gui.herobrine_companion.pose.delete_preset"), button -> {
+                    if (selectedPresetIndex >= 0 && selectedPresetIndex < presetNames.size()) {
+                        String name = presetNames.get(selectedPresetIndex);
+                        savedPresets.remove(name);
+                        presetNames.remove(selectedPresetIndex);
+                        selectedPresetIndex = -1;
+                        savePresetsToFile();
+                        refreshPresetButtons();
+                    }
+                }));
 
-        btnClosePresets = this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> {
-            this.isPresetMenuOpen = false;
-            updateUIVisibility();
-        }).bounds(centerX - 100, this.height - 30, 200, 20).build());
+        btnClosePresets = this.addRenderableWidget(HeroTheme.button(
+                centerX - 100, this.height - 30, 200, 20,
+                Component.translatable("gui.back"), button -> {
+                    this.isPresetMenuOpen = false;
+                    updateUIVisibility();
+                }));
 
         refreshPresetButtons();
         updateUIVisibility();
@@ -253,7 +270,7 @@ public class HeroPoseScreen extends HeroPanelScreen {
         for (int i = 0; i < presetNames.size(); i++) {
             String name = presetNames.get(i);
             final int index = i;
-            Button b = Button.builder(Component.literal(name), btn -> selectedPresetIndex = index).bounds(centerX - 90, 0, 180, 20).build();
+            Button b = HeroTheme.button(centerX - 90, 0, 180, 20, Component.literal(name), btn -> selectedPresetIndex = index);
             dynamicPresetButtons.add(b);
         }
     }
@@ -387,18 +404,23 @@ public class HeroPoseScreen extends HeroPanelScreen {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, 0, 250);
 
-        // 渲染两侧半透明背景
-        guiGraphics.fill(0, 0, 110, this.height, 0x88000000);
-        guiGraphics.fill(this.width - 140, 0, this.width, this.height, 0x88000000);
+        // 渲染 Neo-Constructivist 两侧功能侧栏
+        guiGraphics.fill(0, 0, 110, this.height, HeroTheme.BG_MAIN_TRANSLUCENT);
+        guiGraphics.fill(109, 0, 110, this.height, HeroTheme.BORDER);
+        guiGraphics.fill(0, 0, 110, 2, HeroTheme.ACCENT);
+
+        guiGraphics.fill(this.width - 140, 0, this.width, this.height, HeroTheme.BG_MAIN_TRANSLUCENT);
+        guiGraphics.fill(this.width - 140, 0, this.width - 139, this.height, HeroTheme.BORDER);
+        guiGraphics.fill(this.width - 140, 0, this.width, 2, HeroTheme.ACCENT);
 
         if (!isPresetMenuOpen) {
             // 标题和提示文字只有在预设页面未打开时才渲染
-            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.title_3d"), centerX, 10, 0xFFFFFF);
-            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.drag_hint"), centerX, 25, 0xAAAAAA);
-            guiGraphics.drawCenteredString(this.font, Component.literal("Left: Rotate | Right: Pan | Scroll: Zoom | Mid: Reset"), centerX, 38, 0x777777);
+            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.title_3d"), centerX, 10, HeroTheme.TEXT_BRIGHT);
+            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.drag_hint"), centerX, 25, HeroTheme.LABEL);
+            guiGraphics.drawCenteredString(this.font, Component.literal("Left: Rotate | Right: Pan | Scroll: Zoom | Mid: Reset"), centerX, 38, HeroTheme.VALUE);
 
             Component editLabel = Component.translatable("gui.herobrine_companion.pose.editing").append(Component.translatable(partKeys[selectedPart]));
-            guiGraphics.drawString(this.font, editLabel, this.width - 130, 25, 0x55FF55);
+            guiGraphics.drawString(this.font, editLabel, this.width - 130, 25, HeroTheme.INFO);
 
             // 渲染左侧滚动列表
             int viewYStart = 40;
@@ -411,6 +433,9 @@ public class HeroPoseScreen extends HeroPanelScreen {
             guiGraphics.enableScissor(0, viewYStart, 110, viewYEnd);
             for (int i = 0; i < partButtons.size(); i++) {
                 Button btn = partButtons.get(i);
+                if (btn instanceof HeroTheme.HeroButton hb) {
+                    hb.setSelected(i == selectedPart);
+                }
                 btn.setY(viewYStart + (i * 24) - (int)scrollOffset);
                 btn.render(guiGraphics, mouseX, mouseY, partialTick);
             }
@@ -420,13 +445,14 @@ public class HeroPoseScreen extends HeroPanelScreen {
                 int barX = 100, barW = 4;
                 int thumbH = Math.max(20, (int) ((viewHeight / (float) contentHeight) * viewHeight));
                 int thumbY = viewYStart + (int) ((scrollOffset / maxScroll) * (viewHeight - thumbH));
-                guiGraphics.fill(barX, viewYStart, barX + barW, viewYEnd, 0x55000000);
-                guiGraphics.fill(barX, thumbY, barX + barW, thumbY + thumbH, isDraggingScrollbar ? 0xFFFFFFFF : 0xFFAAAAAA);
+                guiGraphics.fill(barX, viewYStart, barX + barW, viewYEnd, HeroTheme.SUNKEN);
+                guiGraphics.fill(barX, thumbY, barX + barW, thumbY + thumbH, isDraggingScrollbar ? HeroTheme.TEXT_BRIGHT : HeroTheme.LABEL);
             }
         } else {
-            // --- 预设新页面 (独立渲染区) ---
-            guiGraphics.fill(0, 0, this.width, this.height, 0xD0000000); // 黑色半透明全屏遮罩
-            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.manage_presets"), centerX, 20, 0xFFAA00);
+            // --- 预设管理弹窗 (2D 新构成主义功能面板) ---
+            guiGraphics.fill(0, 0, this.width, this.height, HeroTheme.DIM);
+            HeroTheme.plainPanel(guiGraphics, centerX - 110, 10, 220, Math.max(120, this.height - 16));
+            guiGraphics.drawCenteredString(this.font, Component.translatable("gui.herobrine_companion.pose.manage_presets"), centerX, 20, HeroTheme.LABEL);
 
             int listYStart = 40;
             int listYEnd = this.height - 100;
@@ -435,17 +461,17 @@ public class HeroPoseScreen extends HeroPanelScreen {
             int maxScroll = Math.max(0, contentHeight - listHeight);
             this.presetScrollOffset = Math.max(0, Math.min(this.presetScrollOffset, maxScroll));
 
-            // 背景框
-            guiGraphics.fill(centerX - 100, listYStart, centerX + 100, listYEnd, 0x88000000);
+            // 深嵌列表背景框
+            HeroTheme.sunken(guiGraphics, centerX - 100, listYStart, 200, Math.max(1, listHeight));
+            guiGraphics.renderOutline(centerX - 100, listYStart, 200, Math.max(1, listHeight), HeroTheme.BORDER);
 
             guiGraphics.enableScissor(centerX - 100, listYStart, centerX + 100, listYEnd);
             for (int i = 0; i < dynamicPresetButtons.size(); i++) {
                 Button btn = dynamicPresetButtons.get(i);
-                btn.setY(listYStart + (i * 24) - (int)presetScrollOffset);
-
-                if (i == selectedPresetIndex) {
-                    guiGraphics.fill(centerX - 92, btn.getY() - 2, centerX + 92, btn.getY() + 22, 0x5500FF00);
+                if (btn instanceof HeroTheme.HeroButton hb) {
+                    hb.setSelected(i == selectedPresetIndex);
                 }
+                btn.setY(listYStart + (i * 24) - (int)presetScrollOffset);
                 btn.render(guiGraphics, mouseX, mouseY, partialTick);
             }
             guiGraphics.disableScissor();
@@ -454,8 +480,8 @@ public class HeroPoseScreen extends HeroPanelScreen {
                 int barX = centerX + 94, barW = 4;
                 int thumbH = Math.max(20, (int) ((listHeight / (float) contentHeight) * listHeight));
                 int thumbY = listYStart + (int) ((presetScrollOffset / maxScroll) * (listHeight - thumbH));
-                guiGraphics.fill(barX, listYStart, barX + barW, listYEnd, 0x55000000);
-                guiGraphics.fill(barX, thumbY, barX + barW, thumbY + thumbH, isDraggingPresetScrollbar ? 0xFFFFFFFF : 0xFFAAAAAA);
+                guiGraphics.fill(barX, listYStart, barX + barW, listYEnd, HeroTheme.SUNKEN);
+                guiGraphics.fill(barX, thumbY, barX + barW, thumbY + thumbH, isDraggingPresetScrollbar ? HeroTheme.TEXT_BRIGHT : HeroTheme.LABEL);
             }
         }
 
@@ -624,6 +650,13 @@ public class HeroPoseScreen extends HeroPanelScreen {
         protected void updateMessage() {
             float degrees = (float) (this.value * 360.0 - 180.0);
             this.setMessage(Component.translatable(prefixKey).append(": " + String.format("%.1f°", degrees)));
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+            HeroTheme.drawSlider(guiGraphics, Minecraft.getInstance().font,
+                    this.getX(), this.getY(), this.width, this.height,
+                    this.getMessage(), this.value, this.isHoveredOrFocused(), this.active);
         }
 
         @Override

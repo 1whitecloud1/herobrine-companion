@@ -38,7 +38,7 @@ public final class ArchitectureChecks {
                     MOD + ".client.network.ClientFxHandler", MOD + ".client.network.ClientMemoryDigest",
                     MOD + ".client.network.ClientAgentFeatureHandler",
                     MOD + ".client.network.ClientHeroContent",
-                    MOD + ".client.structure.TemplatePreviewBox",
+                    MOD + ".client.structure.TemplatePreviewBox", MOD + ".client.desktop.DesktopPetController",
                     MOD + ".client.network.ClientStateSync", MOD + ".client.network.ClientUiDispatch"),
             "network/PoemAnimationPacket.java", Set.of(MOD + ".client.animation.StandalonePoemAnimation"),
             "network/QuestStateSyncPacket.java", Set.of(MOD + ".client.ClientQuestState"),
